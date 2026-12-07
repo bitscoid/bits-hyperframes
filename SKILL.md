@@ -22,6 +22,8 @@ Asset analysis (stage 4), reference-frame reading (stage 4), and QC contact shee
 1. **Try it directly first.** The main session reads the image itself. Most runs stop here; no subagent, no extra hop.
 
    **Hermes host:** `auxiliary.vision` sudah dipin ke model bervisi (`9router` / `satu`) di semua profil. Panggil tool `vision_analyze` langsung — itu jalur vision-nya, tanpa subagent dan tanpa `opencode`. Hanya kalau `vision_analyze` sendiri error, lanjut ke langkah 3.
+
+   **Fallback terbukti (2026-12-02):** saat `auxiliary.vision` (`ag/gemini-3.8-flash`) 404 terus (entitas relay hilang; retry + tunggu ±2 menit tidak menyembuhkan), relay alias `satu` masih melayani gambar — upstream saat itu `gemini-4-hydrogen`. Jalur: POST `chat/completions` ke relay BITS (`192.168.50.202:20128/v1`, key env `HERMES_CUSTOM_192_168_50_202_20128_API_KEY`, jangan dicetak) dengan `image_url` data-URI base64. Balasannya SSE stream walau `stream` tidak diminta — gabungkan `choices[0].delta.content` per baris `data:`. Skrip contoh yang sudah teruji: `work/revisi/relay-vision.py` di proyek `ban-kurang-angin-bikin-motor-berat` (salin polanya sebelum membersihkan `work/`).
 2. **Recognise the failure.** The model cannot see, whatever the model list says. Treat any of these as *no vision*:
    - `content` comes back **empty** with no tool calls;
    - the reply says it cannot see the image;
@@ -50,8 +52,8 @@ Every project follows `/root/BITS/company/workflows/struktur-proyek-video.md`. I
 <slug>/
   index.html | render.py     the code
   script.txt                 narration (never naskah.txt)
-  audio/                     voiceover.wav, music.wav, words.json
-  assets/                    fonts, images, material
+  audio/                     words.json
+  assets/                    voiceover.wav, music.wav, fonts, images, material
   output/                    the ONLY place for <slug>.mp4 and publish.txt
   qc/                        checking scripts
 ```
@@ -69,6 +71,7 @@ the completeness checker read nothing else. File names are lowercase English: `v
 | Frame rate | 30 fps, constant |
 | Frame count | duration × 30, exact. Example: 43 s = 1290 frames |
 | Format | MP4, H.264 video (high profile), AAC audio, stereo |
+| Ukuran file | **< 15 MB wajib** (CEO BITS 5 Des 2026). Lebih → encode ulang `libx264 -crf 24 -preset slow -maxrate 2.3M -bufsize 4.6M -pix_fmt yuv420p -c:a copy -movflags +faststart` — encode ke berkas sementara lalu `mv` menimpa nama final (nama immutable), audio disalin utuh, tulis `# CATATAN ENCODE : <sebelum> -> <sesudah>` di `output/publish.txt`. Deliverable di atas 15 MB = gagal QC |
 | Loudness | finished mix I ∈ [−17, −14] LUFS, true peak ≤ −1 dBTP |
 
 Audio decides length. The cap depends on orientation, because the two targets are different products: a portrait Reels/TikTok clip is a 60-second short, a landscape YouTube explainer can hold five minutes. If the voiceover overruns the cap for that orientation, stop and ask; never silently lengthen the video.
@@ -89,7 +92,14 @@ A new rule belongs here only if it satisfies **both**:
 
 A rule that passes (1) but fails (2) is a restriction, not a standard. Rejected examples: "overshoot must be 1.16", "the hook must be 3 seconds", "scenes must be 2–6 seconds", "the palette must be cream".
 
+- **Sync probe skips elements with children (measured 2026-12-07, sepeda-berkarat):** `qc/make_sync_probe.py` only inspects leaf nodes (`el.children.length` truthy = skipped), so `<br>` kills that text's sync-gate case. Wrap long lines by setting `width` instead — `textContent` stays whole, the browser wraps at spaces, and the rendered lines are identical.
+- **Safe-zone insets scale from the zone's own canvas (measured 2026-12-07):** TikTok is defined on 720x1280, so its left inset x=80 maps to 120 px on a 1080-wide film (y-bands map by 1920/1280 = 1.5). Don't read raw zone numbers as film pixels; check `safeZoneEdgesCrossed` in the dist when in doubt.
+- **Mirrored arrows: one canonical path + transform (2026-12-07):** draw the right arrow once, render the left as `transform="translate(300 0) scale(-1 1)"` — measured ink boxes come out identical (delta 0 px), unlike hand-written mirrored coordinates that drift.
+- **Scale on a word span eats its neighbouring spaces (measured 2026-12-06, api-kompor-merah):** a full `scale` tween on an inline-block word span inside a sentence paints the word over the spaces around it — ink-column measurement showed the visible gap shrink 28 px → 10 px as the tween ran, so the hook read "Apimerahdianggap" on the thumbnail frame. `&nbsp;` does not help (inside or outside the span). Emphasise words with vertical-only motion instead: `scaleY` from `transformOrigin: 'bottom center'`, or a short `y` pop — width never changes, spaces stay 26–28 px. Proof method: ffmpeg-extract a frame, project ink columns of the title band (max brightness > 90), list gap widths between ink runs — word gaps must stay ≥ ~2× the letter gaps.
+
 - **Measured and reported:** text timing follows the spoken words; text inside a shape — chip, badge, tag, card, button — is centred both ways by the glyph ink box, never by a fixed offset (`references/RENDER.md` §7); no text collides or leaves the safe area; cap height meets the threshold; contrast meets the threshold; no dead audio inside the speech region; mix loudness inside the stated band; frame count is exact. Two of these are hard requirements (the exported frame count, finished loudness and tail floor); the rest inform your decision.
+- **Tanpa teks identitas di dalam frame (CEO 30 Nov):** jangan menggambar `BITS Style/Tech/Living`, nama kategori (`Perawatan Tubuh`), handle akun, atau baris kanal-kategori sebagai kicker/eyebrow/label sudut di frame.
+- **Tanpa nomor langkah dan judul step (CEO 6 Des 2026):** kicker/eyebrow adegan DILARANG dalam bentuk apa pun — `01 — DAPUR`, `02 — SATU JALUR`, `03 — BEBAN`, judul bab, label section. Nomor + judul step membuat hasil terasa seperti presentasi, bukan video. Frame hanya berisi konten dunia adegan; pergantian bab disampaikan lewat visual, bukan label.
 - **Free (your call):** palette, scene count, transition order, **font choice and typeface family**, mood, text placement, cut rhythm, animation duration, overshoot amount, whether an idea needs words at all.
 
 Every number left in these documents **protects** something (legibility, safe area, contrast, encoder behaviour). If you find a number that dictates taste, treat it as a bug in this document: skip it and say so.
@@ -129,6 +139,8 @@ tiga-mitos-otak/
 │   ├── make_sync_probe.py  samples the composition
 │   ├── sync_gate.py        compares against the word times
 │   ├── type_gate.py        fails until a register is chosen and resolvable
+│   ├── boxes.py            sweeps every text box for collisions
+│   ├── safe_band.py        asserts the portrait content box
 │   └── sync-cases.json     the texts the gate proves; ships empty, fill per film
 ├── audio/
 │   └── words.json          word-level timing; DURABLE, never deleted
@@ -154,7 +166,7 @@ tiga-mitos-otak/
 
 `index.html` is the composition and the only entry point. `compositions/` may hold sub-compositions, but `index.html` is what `hyperframes check` and `hyperframes render` operate on.
 
-Never create empty directories. No images means no `assets/`. No music means no `audio/music.wav`.
+Never create empty directories. No images means no `assets/`. No music means no `assets/music.wav`.
 
 ### Naming rules
 
@@ -181,8 +193,8 @@ Normalise what the user hands over; never leave their filenames in place:
 
 | What arrives | Lands at |
 |---|---|
-| Voiceover recording, any format | `audio/voiceover.wav`, normalised to 48 kHz mono |
-| Background music, any format | `audio/music.wav` |
+| Voiceover recording, any format | `assets/voiceover.wav`, normalised to 48 kHz mono |
+| Background music, any format | `assets/music.wav` |
 | Style reference video, file or URL | `assets/reference.mp4` |
 | Supporting images, in the order given | `assets/image-01.png`, `image-02.png`, … |
 
@@ -245,6 +257,18 @@ The label line before the script is not optional: it tells the user, before any 
 
 The `[Hook]` / `[Inti N]` / `[Penutup]` labels exist only for display and scene-timing maps. When generating TTS (yourself, or by handing the script to the user), send the text **without** labels — labels get read aloud. See `references/RENDER.md` §3.
 
+### TTS — satu aturan BITS
+
+Voiceover BITS wajib **Gemini TTS** `gemini-3.8-flash-tts` (cadangan
+`gemini-3.8-flash-lite-tts`), instruksi bahasa Indonesia ditulis
+eksplisit di permintaan. Voice DIPILIH PER AUDIENS (CEO BITS 6 Des 2026, bukan
+Kore baku): kecantikan/skincare/produk wanita/ibu-anak/keluarga → voice
+PEREMPUAN (Kore, Aoede, Leda, Zephyr, Despina); penampilan pria/otomotif
+berat/keamanan → voice PRIA (Fenrir, Charon, Orus, Puck, Alnilam); netral
+bebas. SATU voice konsisten per video. **Edge TTS dan TTS lain dilarang** — suara antar video
+jadi beda dan tidak bisa diseragamkan. Rincian + contoh perintah:
+`/root/.hermes/skills/devops/bits-video-produksi/references/tts-vo.md`.
+
 ### Stage 2 — Offer and gather assets
 
 In the same message as the script (or after approval), show the media list and ask which the user wants to provide. Ask **once**, in detail, never repeatedly.
@@ -291,8 +315,8 @@ tipografinya.
 
 | Media | Lands at | Status | If the user has none |
 |---|---|---|---|
-| Voiceover recording | `audio/voiceover.wav` | Strongly recommended; it is the timing source | See "Without a voiceover" below |
-| Background music | `audio/music.wav` | Optional | `scripts/make_music.py --brief "<topic mood>"` generates a bespoke bed (write a fresh brief per film), or render silent |
+| Voiceover recording | `assets/voiceover.wav` | Strongly recommended; it is the timing source | See "Without a voiceover" below |
+| Background music | `assets/music.wav` | Optional | `scripts/make_music.py --brief "<topic mood>" --duration <seconds> --out assets/music.wav` generates a bespoke bed (write a fresh brief per film), or render silent |
 | Style reference video | `assets/reference.mp4` | Optional | Search Pinterest for `motion graphics` + topic keywords (stage 3); if nothing fits, design the style yourself |
 | Supporting images (1st, 2nd, …) | `assets/image-01.png`, `assets/image-02.png`, … | Optional | You find suitable images online, draw them in code, or both |
 | Screen orientation | — | Asked with the script in stage 1; repeat here only if still open | Default landscape 1920×1080 → cap 300 s; portrait 1080×1920 → cap 60 s |
@@ -476,8 +500,14 @@ python3 qc/type_gate.py                    # fails until a preset is set
 # nothing is not a gate.
 npx hyperframes check                      # must pass before the render
 npx hyperframes render --output work/render-raw.mp4 --workers=4
-ffmpeg -y -i work/render-raw.mp4 -af "loudnorm=I=-16:TP=-1.5:LRA=11" \
-  -c:v copy -c:a aac -b:a 192k -ar 48000 output/<slug>.mp4
+ffprobe -v error -select_streams a -show_entries stream=codec_type -of csv=p=0 work/render-raw.mp4
+# ^ WAJIB: raw render TANPA tag <audio> di index.html keluar BISU (no audio stream).
+#   Bila bisu, mux VO + musik ke mp4 final — jangan -c:a copy dari raw yang tak punya audio:
+# ffmpeg -y -i work/render-raw.mp4 -i assets/voiceover.wav -i assets/music.wav \
+#   -filter_complex "[1:a][2:a]amix=inputs=2:duration=longest:normalize=0,atrim=0:<durasi>,loudnorm=I=-16:TP=-1.5:LRA=11[a]" \
+#   -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 192k -ar 48000 -movflags +faststart output/<slug>.mp4
+#   Raw yang PUNYA audio cukup: ffmpeg -y -i work/render-raw.mp4 -af "loudnorm=I=-16:TP=-1.5:LRA=11" \
+#     -c:v copy -c:a aac -b:a 192k -ar 48000 output/<slug>.mp4
 python3 qc/make_sync_probe.py && python3 qc/sync_gate.py
 ```
 
@@ -507,14 +537,19 @@ Check the creative side with your eyes, not a script: open a contact sheet of th
 Setiap delivery menulis file ini. Isinya dikunci oleh keputusan CEO BITS
 2026-11-21 — tidak ada aturan caption lain yang berlaku.
 
+**Header 7 baris** berawalan `# ` (termasuk `# JUDUL` = kolom judul TikTok), lalu blok
+platform, ditutup blok `=== CATATAN`. Jumlah baris header dan penanda blok itu yang
+dibaca Buffer dan pemeriksa — jangan menambah baris lain di header.
+
 Bentuk lengkap:
 
 ```
 # PROYEK : <slug>
 # VIDEO  : <slug>/output/<slug>.mp4
-# CHANNEL: BITS Style | BITS Tech | BITS Living
+# CHANNEL: BITS Living   ← SATU kanal produksi; header multi-kanal tidak pernah jadi draft
 # DURASI : <detik, satu desimal>
-# STATUS : SIAP   ← hanya "SIAP" persis yang otomatis masuk Buffer; PERLU-REVIEW menahan
+# JUDUL  : <judul post TikTok, maks 90 karakter, tanpa tanda kutip>
+# STATUS : PERLU-REVIEW   ← enum sah: SIAP | PERLU-REVIEW | BELUM-ADA-VIDEO; hanya "SIAP" persis + penanda "disetujui CEO" di # UPDATE yang masuk Buffer. Worker menulis PERLU-REVIEW; definisi normatif: /root/BITS/company/workflows/alur-video-end-to-end.md §2
 # UPDATE : <YYYY-MM-DD> (<apa yang berubah>)
 
 === TikTok
@@ -533,7 +568,7 @@ Judul: <judul maks 100 karakter>
 
 <5–8 hashtag termasuk #Shorts>
 
-CATATAN
+=== CATATAN
 - VO, musik, LUFS, sumber (blok internal, tidak pernah dibaca Buffer)
 ```
 
@@ -543,6 +578,7 @@ Aturan:
   yang memutuskan nonton, dan dibaca mesin pencari. Tiga gerak: hook (masalah relatable) →
   nilai yang didapat, ditulis dengan kata kunci yang orang benar-benar cari → jangkar apa yang
   ada di video. 30–45 kata, satu paragraf, tanpa emoji, tanpa em dash.
+- **`# JUDUL` = kolom judul TikTok.** Maks 90 karakter. Buffer mengirimnya lewat `metadata:{tiktok:{title}}`; tag kanal dan tag rentang durasi dipasang otomatis saat draft dibuat, jadi jangan menulis tag di caption.
 - **Hashtag 5–8 baris sendiri:** 2–3 topik besar, 2–3 spesifik, 1 tag channel
   (`#bitsstyle` / `#bitscoid` / `#bitsliving`), tambah `#Shorts` khusus blok YouTube.
 - **DILARANG di blok platform:** CTA apa pun ("Hubungi kami", "link di bio", "follow untuk

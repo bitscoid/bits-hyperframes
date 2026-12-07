@@ -612,7 +612,7 @@ the text floating high or low and reads as misplacement, however good the copy i
   outline itself is counted as ink and every chip looks off-centre. Vision is not
   a substitute — it calls a 12 px misalignment "centred".
 - A finding here is a defect, not taste: fix the geometry and re-render.
-- Ready-made checker for PIL/skia frames: `/root/Motion-Skills/bits-bang-motion/scripts/chip-centring.py <frame.png> x0 y0 x1 y1` — also exports `ink_box()` for drawing; exit 1 when gaps differ beyond tolerance.
+- Ready-made checker for PIL/skia frames: `/root/Skills/bits-bang-motion/scripts/chip-centring.py <frame.png> x0 y0 x1 y1` — also exports `ink_box()` for drawing; exit 1 when gaps differ beyond tolerance.
 
 ### Repetition gate
 
@@ -679,7 +679,7 @@ python3 <skill>/scripts/make_music.py --duration 52 --out assets/music.wav \
 
 `--brief` is free text. Words are scored, not matched to a fixed list: `tenang` / `sedih` / `tegang` / `ceria` / `megah` / `akustik` / `urban` / `malam` all pull the parameters, and unrecognised words still change the seed. Use `--tempo` to force BPM when the topic has a natural pace, and `--seed` to force a different take from the same brief.
 
-When the topic deserves music this synthetic bed cannot give — a hummed melody, a specific regional instrument, a real song — supply `audio/music.wav` yourself (royalty-free, licence recorded in the delivery message). The project always prefers a user file over the generator.
+When the topic deserves music this synthetic bed cannot give — a hummed melody, a specific regional instrument, a real song — supply `assets/music.wav` yourself (royalty-free, licence recorded in the delivery message). The project always prefers a user file over the generator.
 
 `<skill>` is this skill's own directory; the generator ships with the skill, so the
 project folder stays free of build tooling. Run it from the project folder.
@@ -720,7 +720,7 @@ require scenes to start on beats.
 - **`assets/voiceover.wav` vs the BITS folder standard.** The skill's tree lists the narration under `assets/`, but
   `/root/BITS/company/workflows/struktur-proyek-video.md` puts it in `audio/`. Declare `<audio src="…">` where the file
   actually is: a mismatch is a lint **error** (`audio_src_not_found`, plus `http_error` and `clip_media_fit` in `runtime`)
-  and the render comes out silent. On a BITS project the source is `audio/voiceover.wav` and `audio/music.wav`.
+  and the render comes out silent. On a BITS project the source is `assets/voiceover.wav` and `assets/music.wav`.
 - **A music bed that ends exactly with the film doubles the fade.** `make_music.py` already fades its own tail to a floor;
   a `data-fade-out` on the same element stacks on top of it and the last 0.5 s lands near −60 dB, which reads as the music
   having died. Measured: a 60 s bed with `data-fade-out="1.2"` gave −63 dB in the final 0.5 s; the same bed generated at
@@ -781,6 +781,12 @@ require scenes to start on beats.
   `av.open(..., metadata_errors="ignore")` and dies with `TypeError: open() got an unexpected
   keyword argument`. Pass samples, not a path: decode the 16 kHz mono WAV with `wave` + `numpy`
   and hand `model.transcribe()` a float32 array. No rebuild needed.
+- **`transcribe()` on a numpy array assumes the samples are 16 kHz.** A 48 kHz array
+  stretches every timestamp 3x and garbles the transcript into TTS-breakdown lookalikes
+  (measured: a 33 s VO reported word times up to 96 s, and correct first sentences lured
+  the diagnosis elsewhere). Resample to 16 kHz first (`ffmpeg -ar 16000`), and score a
+  take WITHOUT `initial_prompt` first — a prompt can push a wrong take to a false 100%.
+  One production burned ~20 TTS requests regenerating audio that was never broken.
 - **Long-form whisper timestamps can come back out of order** even when the text is right:
   measured on a 51 s Indonesian VO, the opening sentence was timestamped at 47 s. Run with
   `vad_filter=True`, `condition_on_previous_text=False`, `temperature=0` — and prove the order

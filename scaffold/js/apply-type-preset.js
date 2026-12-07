@@ -42,10 +42,10 @@
       var r = document.documentElement.style;
       r.setProperty('--font-display', "'" + f + "', sans-serif");
       r.setProperty('--font-meta', "'" + m + "', monospace");
-      r.setProperty('--font-accent', "'" + a + "', cursive");
+      r.setProperty('--font-accent', "'" + c.accent + "', cursive");
       r.setProperty('--font-display-weight', String(w || 400));
-      r.setProperty('--font-meta-weight', String(w || 400));
-      r.setProperty('--font-accent-weight', '700');
+      r.setProperty('--font-meta-weight', String(c.metaWeight || w || 400));
+      r.setProperty('--font-accent-weight', String(c.accentWeight || '700'));
     };
     apply(c.display, c.displayWeight, c.meta, c.accent);
     return;

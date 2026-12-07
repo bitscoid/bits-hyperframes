@@ -234,6 +234,8 @@ tiga-mitos-otak/
 │   ├── make_sync_probe.py  samples the composition
 │   ├── sync_gate.py        compares against the word times
 │   ├── safe_band.py        asserts the portrait box and action rail
+│   ├── boxes.py            sweeps every text box for collisions
+│   ├── type_gate.py        fails until a register is chosen and resolvable
 │   └── sync-cases.json     texts the gate proves
 ├── audio/
 │   └── words.json          word-level timing; DURABLE, never deleted
@@ -312,7 +314,7 @@ Then verifies it before use — under 10 KB means an HTML error page, not a font
 
 ## ⚠️ Honest limits
 
-- Music is **synthesised** unless you supply your own — a generated chord progression (pad, bass, arpeggio), not a composition
+- Music is **synthesised** unless you supply your own — a brief-driven generator (`--brief` decides scale, timbre, bass, arpeggio density, texture and tempo), not a composition
 - Word timing is **approximate** when ASR is unavailable, and the delivery message says so
 - The agent cannot watch the video; visual QC relies on extracted frames, contact sheets, and measured numbers
 - Capped at **60 s portrait / 300 s landscape** — a five-minute explainer, not a documentary tool
