@@ -735,6 +735,13 @@ require scenes to start on beats.
   the repetition gate reports "0 texts" — a gate that checks nothing. Point it at the text elements (class
   `display`/`meta`/`hand` + `data-qc`) and give each one its owning clip, taken from the nearest preceding `data-start`.
 
+- **A display line's box is not its line-height** (measured 2026-12-08, deterjen-mahal-dan-murah-bedanya): with `line-height: .92`, Baloo 2 at 116 px reported an ink box `top − 39 px … top + 146 px` — about 1.6 em tall, because the range's inline box follows the font metrics, not the CSS line-height. Two stacked display lines 126 px apart overlapped by 60 px while each looked fine alone. Measured rule for such faces: `ink_top ≈ top − 0.34·fontsize`, `ink_bottom ≈ top + 1.26·fontsize`; stacked 120 px and 110 px words need a ≥150 px offset. `qc/boxes.py` caught it as `text over text`; `hyperframes check` did not.
+- **Slide a display word in where the word already is.** Entering from `x: -40` pushed the ink 20 px outside the content box for one 0.1 s sample; entering on `y` (from `y: -30`) keeps every sample inside while reading the same.
+- **Nothing may be invisible at t = 0.** `craft` reports `first_frame_empty` when the hook's objects fade in from `opacity: 0` shortly after 0: frame 0 is the thumbnail every platform shows. Give the hook's anchor objects `opacity: 1` at rest and only slide them into position — measured, the flag clears.
+- **The mix is built here, not by the `<audio>` tags.** The raw render does carry an audio stream (the tags mix natively), so replace it instead of stacking on it: `ffmpeg -i work/render-raw.mp4 -i work/mix.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -ar 48000 -t <film> -movflags +faststart output/<slug>.mp4`, with one `loudnorm` inside the mix chain and no second pass on the MP4 (measured −16.0 LUFS / −4.0 dBTP).
+- **`sidechaincompress` stops when its sidechain key ends.** In `[0:a][vo1]sidechaincompress=...` the compressed music branch ends with the voiceover, so the bed dies at the last spoken word and the tail is digital silence — measured `-inf` dB over the final 1.5 s while every other gate was green. Pad the VO branch **before** splitting it and cut the bed to the film length:
+  `[1:a]adelay=800|800,apad=whole_dur=<film>,atrim=0:<film>,asplit=2[vo1][vo2];[0:a]atrim=0:<film>[mus0];[mus0][vo1]sidechaincompress=...` — after the fix the tail measured −17.3 dB mean with music still playing. Generate the bed 4–7 s longer than the film so the trim never lands inside `make_music.py`'s own fade-out.
+
 ## 9. Common traps
 
 - **`window.__hf` instead of `window.__timelines`.** Renders a **static video with no error**.
