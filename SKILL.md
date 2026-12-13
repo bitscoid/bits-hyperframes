@@ -52,8 +52,8 @@ Every project follows `/root/BITS/company/workflows/struktur-proyek-video.md`. I
 <slug>/
   index.html | render.py     the code
   script.txt                 narration (never naskah.txt)
-  audio/                     words.json
-  assets/                    voiceover.wav, music.wav, fonts, images, material
+  audio/                     voiceover.wav, music.wav, words.json
+  assets/                    fonts, images, material
   output/                    the ONLY place for <slug>.mp4 and publish.txt
   qc/                        checking scripts
 ```
@@ -73,6 +73,8 @@ the completeness checker read nothing else. File names are lowercase English: `v
 | Format | MP4, H.264 video (high profile), AAC audio, stereo |
 | Ukuran file | **< 15 MB wajib** (CEO BITS 5 Des 2026). Lebih → encode ulang `libx264 -crf 24 -preset slow -maxrate 2.3M -bufsize 4.6M -pix_fmt yuv420p -c:a copy -movflags +faststart` — encode ke berkas sementara lalu `mv` menimpa nama final (nama immutable), audio disalin utuh, tulis `# CATATAN ENCODE : <sebelum> -> <sesudah>` di `output/publish.txt`. Deliverable di atas 15 MB = gagal QC |
 | Loudness | finished mix I ∈ [−17, −14] LUFS, true peak ≤ −1 dBTP |
+
+> The numbers in this table are a summary of `/root/.hermes/skills/devops/bits-video-produksi/references/aturan-bersama.md` §2–3. Where they disagree, that file wins — it is the one place the four skills share.
 
 Audio decides length. The cap depends on orientation, because the two targets are different products: a portrait Reels/TikTok clip is a 60-second short, a landscape YouTube explainer can hold five minutes. If the voiceover overruns the cap for that orientation, stop and ask; never silently lengthen the video.
 
@@ -155,10 +157,10 @@ tiga-mitos-otak/
 │   ├── safe_band.py        asserts the portrait content box
 │   └── sync-cases.json     the texts the gate proves; ships empty, fill per film
 ├── audio/
-│   └── words.json          word-level timing; DURABLE, never deleted
-├── assets/
 │   ├── voiceover.wav       narration, 48 kHz mono — the timing source
 │   ├── music.wav           optional, 48 kHz
+│   └── words.json          word-level timing; DURABLE, never deleted
+├── assets/
 │   ├── image-01.png        first supporting image
 │   ├── reference.mp4       style reference video
 │   └── fonts/              every family the film uses, downloaded from Google Fonts
@@ -178,7 +180,7 @@ tiga-mitos-otak/
 
 `index.html` is the composition and the only entry point. `compositions/` may hold sub-compositions, but `index.html` is what `hyperframes check` and `hyperframes render` operate on.
 
-Never create empty directories. No images means no `assets/`. No music means no `assets/music.wav`.
+Never create empty directories. No images means no `assets/`. No music means no `audio/music.wav`.
 
 ### Naming rules
 
@@ -205,8 +207,8 @@ Normalise what the user hands over; never leave their filenames in place:
 
 | What arrives | Lands at |
 |---|---|
-| Voiceover recording, any format | `assets/voiceover.wav`, normalised to 48 kHz mono |
-| Background music, any format | `assets/music.wav` |
+| Voiceover recording, any format | `audio/voiceover.wav`, normalised to 48 kHz mono |
+| Background music, any format | `audio/music.wav` |
 | Style reference video, file or URL | `assets/reference.mp4` |
 | Supporting images, in the order given | `assets/image-01.png`, `image-02.png`, … |
 
@@ -281,13 +283,11 @@ bebas. SATU voice konsisten per video. **Edge TTS dan TTS lain dilarang** — su
 jadi beda dan tidak bisa diseragamkan. Rincian + contoh perintah:
 `/root/.hermes/skills/devops/bits-video-produksi/references/tts-vo.md`.
 
-`/root/.hermes/.env` adalah kunci tunggal di mesin. Kebijakan satu baris untuk
-`400 API_KEY_INVALID` (kunci di-disable server-side; pernah mati mendadak 27 Nov
-00:4x UTC setelah sukses 1 jam): **keypool → rotasi kunci; kunci tunggal → BLOCK
-dan lapor**. Jangan pernah fallback ke TTS lain. Mesin dengan keypool memang
-berisi sebagian kunci mati, jadi rotasi adalah jalur yang benar di sana — uji
-`uji-kunci-tts.py` sebelum menyimpulkan TTS mati. Jalur `/audio/speech` 9router
-rusak permanen ("No matching speaker voice"); jangan buang waktu memprobe ulang.
+`400 API_KEY_INVALID` **bersyarat**: keypool → rotasi kunci; kunci tunggal →
+BLOCK dan lapor. Jangan pernah fallback ke TTS lain. Jalur `/audio/speech`
+9router rusak permanen — jangan diprobe ulang. Aturan + alasan:
+`/root/.hermes/skills/devops/bits-video-produksi/references/aturan-bersama.md` §4;
+rincian voice: `references/tts-vo.md`.
 
 ### Stage 2 — Offer and gather assets
 
@@ -335,8 +335,8 @@ tipografinya.
 
 | Media | Lands at | Status | If the user has none |
 |---|---|---|---|
-| Voiceover recording | `assets/voiceover.wav` | Strongly recommended; it is the timing source | See "Without a voiceover" below |
-| Background music | `assets/music.wav` | Optional | `scripts/make_music.py --brief "<topic mood>" --duration <seconds> --out assets/music.wav` generates a bespoke bed (write a fresh brief per film), or render silent |
+| Voiceover recording | `audio/voiceover.wav` | Strongly recommended; it is the timing source | See "Without a voiceover" below |
+| Background music | `audio/music.wav` | Optional | `scripts/make_music.py --brief "<topic mood>" --duration <seconds> --out audio/music.wav` generates a bespoke bed (write a fresh brief per film), or render silent |
 | Style reference video | `assets/reference.mp4` | Optional | Search Pinterest for `motion graphics` + topic keywords (stage 3); if nothing fits, design the style yourself |
 | Supporting images (1st, 2nd, …) | `assets/image-01.png`, `assets/image-02.png`, … | Optional | You find suitable images online, draw them in code, or both |
 | Screen orientation | — | Asked with the script in stage 1; repeat here only if still open | Default portrait 1080×1920 → cap 60 s (BITS 9:16); landscape 1920×1080 → cap 300 s only when named |
@@ -523,7 +523,7 @@ npx hyperframes render --output work/render-raw.mp4 --workers=4
 ffprobe -v error -select_streams a -show_entries stream=codec_type -of csv=p=0 work/render-raw.mp4
 # ^ WAJIB: raw render TANPA tag <audio> di index.html keluar BISU (no audio stream).
 #   Bila bisu, mux VO + musik ke mp4 final — jangan -c:a copy dari raw yang tak punya audio:
-# ffmpeg -y -i work/render-raw.mp4 -i assets/voiceover.wav -i assets/music.wav \
+# ffmpeg -y -i work/render-raw.mp4 -i audio/voiceover.wav -i audio/music.wav \
 #   -filter_complex "[1:a][2:a]amix=inputs=2:duration=longest:normalize=0,atrim=0:<durasi>,loudnorm=I=-16:TP=-1.5:LRA=11[a]" \
 #   -map 0:v -map "[a]" -c:v copy -c:a aac -b:a 192k -ar 48000 -movflags +faststart output/<slug>.mp4
 #   Raw yang PUNYA audio cukup: ffmpeg -y -i work/render-raw.mp4 -af "loudnorm=I=-16:TP=-1.5:LRA=11" \
@@ -600,25 +600,9 @@ Judul: <judul maks 100 karakter>
 
 Aturan:
 
-- **Description BUKAN transkrip script.** Script disampaikan lewat suara; caption dibaca orang
-  yang memutuskan nonton, dan dibaca mesin pencari. Tiga gerak: hook (masalah relatable) →
-  nilai yang didapat, ditulis dengan kata kunci yang orang benar-benar cari → jangkar apa yang
-  ada di video. 30–45 kata, satu paragraf, tanpa emoji, tanpa em dash.
-- **`# JUDUL` = kolom judul TikTok.** Maks 90 karakter. Buffer mengirimnya lewat `metadata:{tiktok:{title}}`; tag kanal dan tag rentang durasi dipasang otomatis saat draft dibuat, jadi jangan menulis tag di caption.
-- **Blok `=== YouTube` hanya untuk build mendatar (`1920×1080`, `# DURASI` > 60).** Video 9:16 tidak pernah mendapat blok itu — tiga blok saja. Alasannya struktural: pemeriksa dan Buffer menghitung blok platform, dan Shorts bukan tempat video 5 menit.
-- **Hashtag 5–8 baris sendiri:** 2–3 topik besar, 2–3 spesifik, 1 tag channel
-  (`#bitsstyle` / `#bitscoid` / `#bitsliving`), tambah `#Shorts` khusus blok YouTube.
-- **DILARANG di blok platform:** CTA apa pun ("Hubungi kami", "link di bio", "follow untuk
-  part 2"), baris `Video dibuat dengan bantuan AI.`, baris `Musik: ...`, klaim angka yang tidak
-  ada di video, dan statistik karangan.
-- **Bahasa mengikuti narasi.** Narasi Indonesia → description dan hashtag Indonesia
-  (`#investasisaham`, bukan `#stockmarket`).
-- **Tidak ada heading markdown di dalam blok**, tidak ada tanda kutip pembungkus, tidak ada
-  placeholder tersisa. Baris `===` hanya penanda bagi manusia; teks di antaranya yang ditempel.
-- **Jangan menimpa `publish.txt` yang sudah ada tanpa membacanya** — itu satu-satunya file yang
-  mungkin sudah diedit tangan.
-- **Jangan menulis file sebelum video jadi.** Tanpa file jadi tidak ada yang bisa diukur, dan
-  header akan berisi angka karangan.
+- **Aturan publish lengkap: `/root/.hermes/skills/devops/bits-video-produksi/references/aturan-bersama.md` §5–6** — caption 30–45 kata, 5–8 hashtag, larangan CTA/AI/Musik, header 7 baris, `# CHANNEL` satu nilai, dan blok `=== YouTube` hanya untuk build 16:9. Itu syarat bentuk, bukan saran; alasan tiap angka ada di sana.
+- **Jangan menimpa `publish.txt` yang sudah ada tanpa membacanya** — itu satu-satunya file yang mungkin sudah diedit tangan.
+- **Jangan menulis file sebelum video jadi.** Tanpa file jadi tidak ada yang bisa diukur, dan header akan berisi angka karangan.
 
 Untuk menyebar caption ke post Buffer yang sudah terjadwal:
 `python3 /root/BITS/scripts/buffer-caption-bersih.py` (dry-run) lalu `--apply`.

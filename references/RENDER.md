@@ -141,7 +141,7 @@ timing, not for delivery.
 Duration:
 
 ```bash
-ffprobe -v error -show_entries format=duration -of csv=p=0 "assets/voiceover.wav"
+ffprobe -v error -show_entries format=duration -of csv=p=0 "audio/voiceover.wav"
 ```
 
 Word timing: **speech recognition first, word-count estimation last.** ~2.5 words/second
@@ -192,7 +192,7 @@ Measured: 3 s of audio in 14.9 s, CPU only, `small` model.
 **B. faster-whisper** (Python 1.2.1)
 
 ```bash
-ffmpeg -v error -y -i "assets/voiceover.wav" -ar 16000 -ac 1 work/voiceover-16k.wav
+ffmpeg -v error -y -i "audio/voiceover.wav" -ar 16000 -ac 1 work/voiceover-16k.wav
 ```
 
 ```python
@@ -458,7 +458,7 @@ DUR=$(grep -oE 'data-start="[0-9.]+" data-duration="[0-9.]+"' index.html \
   | awk -F'"' '{e=$2+$4; if (e>m) m=e} END {print m}')
 
 # the constraint it must satisfy
-VO_DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 assets/voiceover.wav)
+VO_DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 audio/voiceover.wav)
 awk -v vo="$VO_DUR" -v d="$DUR" -v cap="$MAX_DUR" -v o="$ORIENT" 'BEGIN{
   if (d < vo)       print "FAIL: clips end at " d "s but the voiceover runs " vo "s — add a beat"
   else if (d > cap) print "OVER CAP " cap " s for " o ": stop and ask the user"
@@ -671,7 +671,7 @@ Only when the user supplies none. Use the bundled generator — a one-chord pad 
 every film from these skills sound the same:
 
 ```bash
-python3 <skill>/scripts/make_music.py --duration 52 --out assets/music.wav \
+python3 <skill>/scripts/make_music.py --duration 52 --out audio/music.wav \
     --brief "pasar subuh, hangat, akustik, tenang, sedikit melankolis"
 ```
 
@@ -679,7 +679,7 @@ python3 <skill>/scripts/make_music.py --duration 52 --out assets/music.wav \
 
 `--brief` is free text. Words are scored, not matched to a fixed list: `tenang` / `sedih` / `tegang` / `ceria` / `megah` / `akustik` / `urban` / `malam` all pull the parameters, and unrecognised words still change the seed. Use `--tempo` to force BPM when the topic has a natural pace, and `--seed` to force a different take from the same brief.
 
-When the topic deserves music this synthetic bed cannot give — a hummed melody, a specific regional instrument, a real song — supply `assets/music.wav` yourself (royalty-free, licence recorded in the delivery message). The project always prefers a user file over the generator.
+When the topic deserves music this synthetic bed cannot give — a hummed melody, a specific regional instrument, a real song — supply `audio/music.wav` yourself (royalty-free, licence recorded in the delivery message). The project always prefers a user file over the generator.
 
 `<skill>` is this skill's own directory; the generator ships with the skill, so the
 project folder stays free of build tooling. Run it from the project folder.
@@ -717,10 +717,10 @@ HyperFrames also ships `npx hyperframes audio` (onsets, hits, loudness, silence 
 and `npx hyperframes beats` (writes `beats/<audio>.json`). Use them to check the mix; do not
 require scenes to start on beats.
 
-- **`assets/voiceover.wav` vs the BITS folder standard.** The skill's tree lists the narration under `assets/`, but
-  `/root/BITS/company/workflows/struktur-proyek-video.md` puts it in `audio/`. Declare `<audio src="…">` where the file
-  actually is: a mismatch is a lint **error** (`audio_src_not_found`, plus `http_error` and `clip_media_fit` in `runtime`)
-  and the render comes out silent. On a BITS project the source is `assets/voiceover.wav` and `assets/music.wav`.
+- **Narration lives in `audio/`, and the tag must say so.** `/root/BITS/company/workflows/struktur-proyek-video.md`
+  puts the voiceover and music in `audio/` (fonts and images in `assets/`). Declare `<audio src="audio/voiceover.wav">`
+  and `audio/music.wav` exactly as they sit on disk: a mismatch is a lint **error** (`audio_src_not_found`, plus
+  `http_error` and `clip_media_fit` in `runtime`) and the render comes out silent.
 - **A music bed that ends exactly with the film doubles the fade.** `make_music.py` already fades its own tail to a floor;
   a `data-fade-out` on the same element stacks on top of it and the last 0.5 s lands near −60 dB, which reads as the music
   having died. Measured: a 60 s bed with `data-fade-out="1.2"` gave −63 dB in the final 0.5 s; the same bed generated at
@@ -825,7 +825,7 @@ verified and delivered.
 | `script.txt` | the narration source |
 | `index.html` | the whole visual design: markup, CSS, timeline |
 | `compositions/` | the scenes, when a project has them |
-| `assets/voiceover.wav` | timing source; the composition plays it |
+| `audio/voiceover.wav` | timing source; the composition plays it |
 | `audio/words.json` | **the only non-reproducible derived file** — a fresh ASR pass returns ±0.1 s different timestamps and desyncs a re-render |
 | `assets/` | images, fonts, music |
 | `qc/sync-cases.json` | the texts the sync gate proves, with their word times |

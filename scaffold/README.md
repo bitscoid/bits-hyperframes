@@ -107,7 +107,7 @@ Replace, in this order:
    zone between neighbours (left / centre / right / edge / full). And there is no
    meta label unless you add one: a label in the same corner of every beat is one
    of the three template tells in `references/GUIDE.md` §6.
-5. `<audio src="assets/voiceover.wav">` — the narration you actually have.
+5. `<audio src="audio/voiceover.wav">` — the narration you actually have.
 
 Then:
 
@@ -141,5 +141,5 @@ An empty `assets/` is a lie about the project's contents.
 
 The narration and the ASR output are yours to supply:
 
-- `assets/voiceover.wav` — the recording, or the TTS output
+- `audio/voiceover.wav` — the recording, or the TTS output
 - `audio/words.json` — `{vo_delay, segments}`; the sync gate needs it
