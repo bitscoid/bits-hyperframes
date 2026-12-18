@@ -26,6 +26,13 @@ The six BITS job types are defined once in `bits-video-produksi: references/atur
 | Intro / outro | no — `bits-bang-motion` |
 | Title / lower third | no — `bits-bang-motion` |
 
+Explainer styles are shared vocabulary too: the six explainer styles and ten
+visual directions are defined once in `bits-video-produksi: references/aturan-bersama.md`
+§14. This skill has no HTML starter (that lives in `bits-bang-motion`); the
+style is the design direction you take into the choices in `references/GUIDE.md`.
+Pick one style for the topic and one visual direction, never repeat the same
+direction two videos running.
+
 ## Never split this workflow across agents
 
 Execute every stage in one session: script, assets, sync, render, QC. Do not hand a stage to a subagent, task tool, or another agent — the timing table, the render function, and the QC numbers have to stay in the same context. On an orchestrated host, this workflow is the orchestrator's own work, not a delegated task.
@@ -172,7 +179,7 @@ tiga-mitos-otak/
 ├── index.html              the whole visual design: markup, CSS, timeline
 ├── compositions/           optional sub-compositions, one scene each
 ├── js/
-│   ├── type-presets.mjs    the eight registers and the reason for each
+│   ├── type-presets.mjs    the eight registers, weights, capRatio, and the reason for each
 │   └── apply-type-preset.js  reads BITS_TYPE_PRESET, sets the font variables
 ├── qc/
 │   ├── make_sync_probe.py  samples the composition
@@ -467,7 +474,7 @@ Pilihannya:
    sendiri: latar [warna], aksen [warna], tipografi [jenis], gerak [sifat].
    Kalau Anda punya contoh tampilan yang lebih Anda suka, kirim saja.
    ```
-5. **Pick a type preset from the topic, then set it — the build fails until you do.** `js/type-presets.mjs` holds eight registers (`playful-rounded`, `playful-bold`, `poster-display`, `editorial`, `archival`, `kinetic-impact`, `technical`, `handwritten`), each a display + meta + accent family with the reason it suits a topic. Read the reference's type register, choose the preset that fits the topic, and set `window.BITS_TYPE_PRESET` in the `<head>` of `index.html`, above the script that reads it. Every family name in the table is the name the font declares (`Baloo 2`, not `Baloo2`); a file or module name loads the font and then renders the fallback in silence. `python3 qc/type_gate.py` fails on an empty key, on one family carrying all three roles, on a family that is not declared by an `@font-face` with its file in `assets/fonts/`, and on the two preset tables drifting apart; a repeat in the same folder is only a note, because a rerun is the normal case. Why this skill has a preset gate and `bits-motion`/`bits-bang-motion` do not: `bits-video-produksi: references/aturan-bersama.md` §8. Do not keep a default: the default is what made every film look the same. If no preset fits, add one plus its family files, its `@font-face` rule and its entry in `js/apply-type-preset.js` — the table is a starting point, not a cage; the gate rejects only an empty or unknown key, never a different choice. Read the reference's type register first, then match a family to the topic's character. State the choice and reasoning in one sentence. Download that family from Google Fonts into `assets/fonts/`, declare it with `@font-face`, and verify it before writing scene code — recipe in `references/RENDER.md` §1. Never read a font from the machine. Never start building with a font that merely exists and then bend the design toward it; that order produces generic work.
+5. **Pick a type preset from the topic, then set it — the build fails until you do.** `js/type-presets.mjs` holds eight registers (`playful-rounded`, `playful-bold`, `poster-display`, `editorial`, `archival`, `kinetic-impact`, `technical`, `handwritten`), each a display + meta + accent family with the reason it suits a topic, the three weights and a `capRatio` per family (`size = target_cap_px / capRatio`, thresholds in `references/GUIDE.md` §2). Read the reference's type register, choose the preset that fits the topic, and set `window.BITS_TYPE_PRESET` in the `<head>` of `index.html`, above the script that reads it. Every family name in the table is the name the font declares (`Baloo 2`, not `Baloo2`); a file or module name loads the font and then renders the fallback in silence. `python3 qc/type_gate.py` fails on an empty key, on one family carrying all three roles, on a family that is not declared by an `@font-face` with its file in `assets/fonts/`, on a preset with no `capRatio`, a ratio keyed to a family outside its three, or a ratio outside 0–1, and on the two preset tables drifting apart; a repeat in the same folder is only a note, because a rerun is the normal case. Why this skill has a preset gate and `bits-motion`/`bits-bang-motion` do not: `bits-video-produksi: references/aturan-bersama.md` §8. Do not keep a default: the default is what made every film look the same. If no preset fits, add one plus its family files, its `@font-face` rule and its entry in `js/apply-type-preset.js` — the table is a starting point, not a cage; the gate rejects only an empty or unknown key, never a different choice. Read the reference's type register first, then match a family to the topic's character. State the choice and reasoning in one sentence. Download that family from Google Fonts into `assets/fonts/`, declare it with `@font-face`, and verify it before writing scene code — recipe in `references/RENDER.md` §1. Never read a font from the machine. Never start building with a font that merely exists and then bend the design toward it; that order produces generic work.
 
    ```
    Tipografi: [nama keluarga huruf] untuk [peran], karena [alasan singkat

@@ -18,14 +18,14 @@
   // Mirrors js/type-presets.mjs. Both are read by qc/type_gate.py, which fails
   // when the two disagree, so this copy cannot drift unnoticed.
   var PRESETS = {
-    'playful-rounded': {display: 'Fredoka', dw: 600, meta: 'JetBrains Mono', mw: 500, accent: 'Caveat', aw: 700},
-    'playful-bold': {display: 'Baloo 2', dw: 700, meta: 'Nunito', mw: 700, accent: 'Patrick Hand', aw: 400},
-    'poster-display': {display: 'Shrikhand', dw: 400, meta: 'Poppins', mw: 600, accent: 'Caveat', aw: 700},
-    editorial: {display: 'Fraunces', dw: 700, meta: 'JetBrains Mono', mw: 500, accent: 'Caveat', aw: 700},
-    archival: {display: 'Libre Caslon Text', dw: 700, meta: 'Space Mono', mw: 700, accent: 'Kalam', aw: 700},
-    'kinetic-impact': {display: 'Anton', dw: 400, meta: 'JetBrains Mono', mw: 500, accent: 'Caveat', aw: 700},
-    technical: {display: 'Space Grotesk', dw: 700, meta: 'IBM Plex Mono', mw: 500, accent: 'Kalam', aw: 700},
-    handwritten: {display: 'Caveat', dw: 700, meta: 'Nunito', mw: 600, accent: 'Indie Flower', aw: 400},
+    'playful-rounded': {display: 'Fredoka', dw: 600, meta: 'JetBrains Mono', mw: 500, accent: 'Caveat', aw: 700, capRatio: {Fredoka: 0.71, 'JetBrains Mono': 0.73, Caveat: 0.66}},
+    'playful-bold': {display: 'Baloo 2', dw: 700, meta: 'Nunito', mw: 700, accent: 'Patrick Hand', aw: 400, capRatio: {'Baloo 2': 0.69, Nunito: 0.71, 'Patrick Hand': 0.68}},
+    'poster-display': {display: 'Shrikhand', dw: 400, meta: 'Poppins', mw: 600, accent: 'Caveat', aw: 700, capRatio: {Shrikhand: 0.70, Poppins: 0.70, Caveat: 0.66}},
+    editorial: {display: 'Fraunces', dw: 700, meta: 'JetBrains Mono', mw: 500, accent: 'Caveat', aw: 700, capRatio: {Fraunces: 0.70, 'JetBrains Mono': 0.73, Caveat: 0.66}},
+    archival: {display: 'Libre Caslon Text', dw: 700, meta: 'Space Mono', mw: 700, accent: 'Kalam', aw: 700, capRatio: {'Libre Caslon Text': 0.68, 'Space Mono': 0.71, Kalam: 0.68}},
+    'kinetic-impact': {display: 'Anton', dw: 400, meta: 'JetBrains Mono', mw: 500, accent: 'Caveat', aw: 700, capRatio: {Anton: 0.73, 'JetBrains Mono': 0.73, Caveat: 0.66}},
+    technical: {display: 'Space Grotesk', dw: 700, meta: 'IBM Plex Mono', mw: 500, accent: 'Kalam', aw: 700, capRatio: {'Space Grotesk': 0.72, 'IBM Plex Mono': 0.72, Kalam: 0.68}},
+    handwritten: {display: 'Caveat', dw: 700, meta: 'Nunito', mw: 600, accent: 'Indie Flower', aw: 400, capRatio: {Caveat: 0.66, Nunito: 0.71, 'Indie Flower': 0.68}},
   };
 
   var key = window.BITS_TYPE_PRESET || '';

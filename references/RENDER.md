@@ -92,6 +92,11 @@ Rules that the gates enforce:
 - **Every family in the chosen preset needs its own `@font-face` and its file in
   `assets/fonts/`.** `qc/type_gate.py` fails otherwise; `npx hyperframes check` fails with
   `font_family_without_font_face`.
+- **Sizing comes from `capRatio`, not a fixed px.** Each preset in `js/type-presets.mjs`
+  carries its three families' cap ratios (cap height ÷ font size) — the same numbers as the
+  tables in the other BITS skills. `size = target_cap_px / capRatio` (thresholds in
+  `GUIDE.md` §2). `qc/type_gate.py` fails on a missing ratio, one keyed to a family the preset
+  does not name, or one outside 0–1, and on drift between the two JS tables.
 - **Name the family exactly as the font declares it** — `Baloo 2`, not `Baloo2`. A wrong
   name loads the file and renders the fallback in silence.
 - **Never use `src: local(...)`.** It works on the machine that has the font and fails

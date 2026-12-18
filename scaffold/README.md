@@ -18,11 +18,11 @@ What each file is:
 |---|---|
 | `index.html` | the composition: markup, CSS custom properties, the GSAP timeline |
 | `compositions/` | optional sub-compositions, one scene each |
-| `js/type-presets.mjs` | the eight registers; the chosen key lives in `index.html` |
+| `js/type-presets.mjs` | the eight registers (families, weights, `capRatio`); the chosen key lives in `index.html` |
 | `js/apply-type-preset.js` | reads `window.BITS_TYPE_PRESET`, sets the font variables |
 | `qc/make_sync_probe.py` | samples the composition, writes `work/sync-probe.json` |
 | `qc/sync_gate.py` | compares the probe against the word times, exits 1 on a finding |
-| `qc/type_gate.py` | fails until a register is chosen, resolvable, and consistent |
+| `qc/type_gate.py` | fails until a register is chosen, resolvable, with valid `capRatio` data, and consistent |
 | `qc/sync-cases.json` | `{text, t_vo}` pairs the gate checks; ships empty, must be filled per film |
 | `qc/safe_band.py` | asserts the portrait content box and action rail in `GUIDE.md` §2; runs in ms, no browser |
 
@@ -48,6 +48,12 @@ thing earlier with the list of valid keys. Set it once per film from the topic's
 Every family the presets name is declared statically with `@font-face` in `index.html`, under
 the name the font declares — `Baloo 2`, not `Baloo2`. `check` lints that file and not the DOM,
 which is why the declarations are there and not in the script.
+
+Each preset in `js/type-presets.mjs` also carries its weights and a `capRatio` per family — the
+cap height as a fraction of font size (`size = target_cap_px / capRatio`, GUIDE §2).
+`js/apply-type-preset.js` mirrors the same fields for the CSS variables, and `qc/type_gate.py`
+fails when the two tables drift apart by a family, a weight or a ratio, or when a preset's
+`capRatio` is missing, names a family that is not one of its three, or falls outside 0–1.
 
 ## What this scaffold does NOT decide
 
