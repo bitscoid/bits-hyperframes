@@ -740,9 +740,9 @@ require scenes to start on beats.
   beat's shapes — the panel, the cabinet, the socket, the meter rails — have to be already on their way at `data-start`,
   with a short entrance (0.26–0.3 s). Measured on a 60 s portrait film: seven beats read as "hampir kosong" on the contact
   sheet until every anchor was moved to the cut and its tween shortened; the same frames then read as full.
-- **`data-qc` on the text, not on the clip.** `qc/boxes.py` measures `data-qc` leaf elements, and the scaffold's
-  `qc/repetition.py` only reads `.clip` elements that carry `data-qc`. On a project that tags the text elements instead,
-  the repetition gate reports "0 texts" — a gate that checks nothing. Point it at the text elements (class
+- **`data-qc` on the text, not on the clip.** `qc/boxes.py` measures `data-qc` leaf elements. A repetition check that
+  only reads `.clip` elements carrying `data-qc` reports "0 texts" on a project that tags
+  text elements instead — a gate that checks nothing. Point it at the text elements (class
   `display`/`meta`/`hand` + `data-qc`) and give each one its owning clip, taken from the nearest preceding `data-start`.
 
 - **A display line's box is not its line-height** (measured 2026-12-08, deterjen-mahal-dan-murah-bedanya): with `line-height: .92`, Baloo 2 at 116 px reported an ink box `top − 39 px … top + 146 px` — about 1.6 em tall, because the range's inline box follows the font metrics, not the CSS line-height. Two stacked display lines 126 px apart overlapped by 60 px while each looked fine alone. Measured rule for such faces: `ink_top ≈ top − 0.34·fontsize`, `ink_bottom ≈ top + 1.26·fontsize`; stacked 120 px and 110 px words need a ≥150 px offset. `qc/boxes.py` caught it as `text over text`; `hyperframes check` did not.
