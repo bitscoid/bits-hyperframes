@@ -25,6 +25,8 @@ What each file is:
 | `qc/sync_gate.py` | compares the probe against the word times, exits 1 on a finding |
 | `qc/type_gate.py` | fails until a register is chosen, resolvable, with valid `capRatio` data, and consistent |
 | `qc/three_gate.py` | fails until a real Three.js scene (`THREE.*` + renderer/Scene) is present |
+
+Premium 3D look guide (PBR materials, studio environment/lighting, subtle post, camera, headless WebGL): `references/PREMIUM-3D.md`.
 | `qc/geometry_gate.py` | safe area, portrait box, rail, read line, title-safe, cap height, collision — parity gate |
 | `qc/sync-cases.json` | `{text, t_vo}` pairs the gate checks; ships empty, must be filled per film |
 | `qc/safe_band.py` | asserts the portrait content box and action rail in `GUIDE.md` §2; runs in ms, no browser |

@@ -533,6 +533,7 @@ Read both reference documents before building anything:
 - `references/GUIDE.md` — creative direction, typography, asset animation, transitions, **translating ideas into visuals (§5), cross-scene variation (§6)**, audio mixing.
 - `references/RENDER.md` — environment check, fonts, the render contract (HTML + GSAP seek), ffmpeg commands, verification.
 - `references/CRAFT.md` — the GSAP move vocabulary, curves per role, and the review flags.
+- `references/PREMIUM-3D.md` — built-in premium 3D recipe for the required Three.js scene: PBR materials, studio environment/lighting, subtle post, camera, headless WebGL and checklist.
 
 **Three.js is required on every film.** Load `three` (module/CDN/vendored) and render a real scene — `new THREE.WebGLRenderer`, `THREE.Scene`, `THREE.PerspectiveCamera` — inside `index.html` or `js/`; `python3 qc/three_gate.py` fails when the reference is missing or THREE is only imported/commented. Keep a dedicated layer/canvas; text measured by the sync/geometry gates remains DOM text with `data-qc`, not WebGL paint.
 
