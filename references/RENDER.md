@@ -97,7 +97,7 @@ Rules that the gates enforce:
   tables in the other BITS skills. `size = target_cap_px / capRatio` (thresholds in
   `GUIDE.md` §2). `qc/type_gate.py` fails on a missing ratio, one keyed to a family the preset
   does not name, or one outside 0–1, and on drift between the two JS tables.
-- **Name the family exactly as the font declares it** — `Baloo 2`, not `Baloo2`. A wrong
+- **Name the family exactly as the font declares it** — `Space Grotesk`, not `SpaceGrotesk`. A wrong
   name loads the file and renders the fallback in silence.
 - **Never use `src: local(...)`.** It works on the machine that has the font and fails
   everywhere else; lint reports `font_face_local_only`.
@@ -111,6 +111,12 @@ is. Do not start building with a font that merely exists and then bend the desig
 it; that order produces generic work.
 
 ## 2. The render contract
+
+**Three.js is required in every film.** Load `three` (vendored module or CDN) and render a real
+scene with `THREE.WebGLRenderer` / `THREE.Scene` / `THREE.PerspectiveCamera` in `index.html` or
+`js/`. `python3 qc/three_gate.py` strips comments and fails when no Three.js reference exists, no
+`THREE.*` usage exists, or no renderer/scene is constructed. Text read by the sync and geometry
+gates stays DOM text (`data-qc`); WebGL paint is not measured as text.
 
 HyperFrames seeks a paused timeline frame by frame. Nothing plays in real time, so a slow
 machine cannot drop frames.

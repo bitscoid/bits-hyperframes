@@ -119,6 +119,9 @@ npx hyperframes check                              # must pass
 npx hyperframes render --output work/render-raw.mp4 --workers=4
 ffmpeg -y -i work/render-raw.mp4 -af "loudnorm=I=-16:TP=-1.5:LRA=11" \
   -c:v copy -c:a aac -b:a 192k -ar 48000 output/kenapa-kopi-bikin-ngantuk.mp4
+python3 qc/type_gate.py                            # preset chosen + resolvable
+python3 qc/three_gate.py                           # real Three.js scene rendered
+python3 qc/geometry_gate.py                        # parity geometry gate (9 samples)
 python3 qc/safe_band.py                            # box constants match the sources
 python3 qc/make_sync_probe.py && python3 qc/sync_gate.py
 ```
@@ -129,7 +132,7 @@ python3 qc/make_sync_probe.py && python3 qc/sync_gate.py
 | `output/publish.txt` | caption, description, hashtags |
 | `index.html` | the whole visual design |
 | `audio/words.json` | the timing table, durable |
-| `qc/` | the sync gate |
+| `qc/` | the gates (type, three, geometry, sync, safe band, boxes, cek) |
 
 Re-rendering in the same folder produces the same video from the same inputs.
 
@@ -236,6 +239,8 @@ tiga-mitos-otak/
 │   ├── safe_band.py        asserts the portrait box and action rail
 │   ├── boxes.py            sweeps every text box for collisions
 │   ├── type_gate.py        fails until a register is chosen and resolvable
+│   ├── three_gate.py       fails until a real Three.js scene is rendered
+│   ├── geometry_gate.py    safe box / rail / read / cap / collision, 9 samples
 │   └── sync-cases.json     texts the gate proves
 ├── audio/
 │   └── words.json          word-level timing; DURABLE, never deleted

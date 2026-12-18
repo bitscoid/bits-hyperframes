@@ -8,6 +8,10 @@
          machine would otherwise produce a dead composition.
          Get it once: cp node_modules/gsap/dist/gsap.min.js assets/vendor/ -->
     <script src="assets/vendor/gsap.min.js"></script>
+    <!-- Three.js is required in every BITS film (python3 qc/three_gate.py).
+         Load it once (download to assets/vendor/three.module.js or a script
+         tag) and render a real scene with THREE.WebGLRenderer / THREE.Scene /
+         THREE.PerspectiveCamera; comments like this one do not count. -->
     <!-- The register, chosen from the topic in stage 4. Empty on purpose:
          qc/type_gate.py fails until it is set, and js/apply-type-preset.js
          throws on an empty key so a render cannot quietly fall back to the CSS
@@ -54,7 +58,7 @@
        * script is invisible to it and fails `font_family_without_font_face`.
        *
        * `font-family` is the name the font itself declares, not the file name.
-       * Measured trap: declaring 'Baloo2' or 'SpaceGrotesk' loads the file under
+       * Measured trap: declaring 'SpaceGrotesk' or 'Space_Grotesk' loads the file under
        * a name no CSS rule asks for, so the preset renders in the fallback with
        * no error anywhere.
        *

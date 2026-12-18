@@ -18,8 +18,8 @@
  * remotion and bang-motion carry the same eight registers with the same ratios.
  *
  * Every family name here is the name the font declares, not the file name:
- * 'Baloo 2', not 'Baloo2'; 'Space Grotesk', not 'SpaceGrotesk'. A mismatch loads
- * the file under a name no CSS rule asks for and the film renders in a fallback
+ * 'Space Grotesk', not 'SpaceGrotesk'. A mismatch loads the file under a
+ * name no CSS rule asks for and the film renders in a fallback
  * with no error anywhere.
  */
 
@@ -39,14 +39,14 @@ export const PRESETS = {
     when: 'a light or friendly topic: food, habits, kids, everyday science',
   },
   'playful-bold': {
-    display: 'Baloo 2',
+    display: 'Quicksand',
     displayWeight: 700,
     meta: 'Nunito',
     metaWeight: 700,
     accent: 'Patrick Hand',
     accentWeight: 400,
     capRatio: {
-      'Baloo 2': 0.69,
+      'Quicksand': 0.70,
       'Nunito': 0.71,
       'Patrick Hand': 0.68,
     },

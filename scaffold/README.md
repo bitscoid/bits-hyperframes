@@ -8,6 +8,7 @@ cd tiga-mitos-otak
 mkdir -p assets audio output work   # only what you will fill
 npx hyperframes browser ensure   # once per machine, 685 MB
 python3 qc/type_gate.py          # fails until a type register is set
+python3 qc/three_gate.py         # fails until a real Three.js scene is rendered
 npx hyperframes check            # must pass before any render
 npx hyperframes render --output work/render-raw.mp4 --workers=4
 ```
@@ -23,6 +24,8 @@ What each file is:
 | `qc/make_sync_probe.py` | samples the composition, writes `work/sync-probe.json` |
 | `qc/sync_gate.py` | compares the probe against the word times, exits 1 on a finding |
 | `qc/type_gate.py` | fails until a register is chosen, resolvable, with valid `capRatio` data, and consistent |
+| `qc/three_gate.py` | fails until a real Three.js scene (`THREE.*` + renderer/Scene) is present |
+| `qc/geometry_gate.py` | safe area, portrait box, rail, read line, title-safe, cap height, collision — parity gate |
 | `qc/sync-cases.json` | `{text, t_vo}` pairs the gate checks; ships empty, must be filled per film |
 | `qc/safe_band.py` | asserts the portrait content box and action rail in `GUIDE.md` §2; runs in ms, no browser |
 
@@ -46,7 +49,7 @@ It ships empty: the apply script throws on an empty key, and `qc/type_gate.py` r
 thing earlier with the list of valid keys. Set it once per film from the topic's register.
 
 Every family the presets name is declared statically with `@font-face` in `index.html`, under
-the name the font declares — `Baloo 2`, not `Baloo2`. `check` lints that file and not the DOM,
+the name the font declares — `Space Grotesk`, not `SpaceGrotesk`. `check` lints that file and not the DOM,
 which is why the declarations are there and not in the script.
 
 Each preset in `js/type-presets.mjs` also carries its weights and a `capRatio` per family — the
@@ -119,6 +122,8 @@ Then:
 
 ```bash
 npx hyperframes check                  # lint, runtime, layout, motion, contrast, craft, audio
+python3 qc/three_gate.py               # fails until a real Three.js scene is rendered
+python3 qc/geometry_gate.py            # geometry gate (9 samples)
 python3 qc/make_sync_probe.py          # needs audio/words.json
 python3 qc/sync_gate.py
 python3 qc/safe_band.py                # box constants still match the sources

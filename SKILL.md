@@ -1,6 +1,6 @@
 ---
 name: bits-hyperframes
-description: Creates finished motion-graphics explainer videos (MP4, H.264 + AAC, 30 fps) from a single topic, rendered with HyperFrames (HTML + GSAP, seeked frame by frame via `npx hyperframes render`). Pick this one when the animation is driven by a CSS/GSAP timeline in a plain `index.html`, or when `hyperframes check` should validate the composition before rendering. Duration follows the voiceover, capped by orientation — 60 seconds for portrait (Reels/TikTok/Shorts), 5 minutes for landscape (YouTube) — and longer only when the user asks. The agent decides orientation with the script, writes the voiceover script first, then offers and gathers assets (recorded voiceover, supporting images, style reference video, background music), synchronises everything, renders the MP4, and verifies the duration from the exported file. Trigger this skill whenever the user wants a motion graphic, an animated explainer, kinetic typography, or a short explainer video about any topic — including phrases like "make a motion graphic about ...", "short explainer video" — or hands over audio, images, or a reference video to be turned into a video, even if the skill is never named. All communication with the user is in Indonesian; every document in this skill is in English.
+description: Creates finished motion-graphics videos — kinetic typography by default, or an explainer — (MP4, H.264 + AAC, 30 fps) from a single topic, rendered with HyperFrames (HTML + GSAP, seeked frame by frame via `npx hyperframes render`). Pick this one when the animation is driven by a CSS/GSAP timeline in a plain `index.html`, or when `hyperframes check` should validate the composition before rendering. Duration follows the voiceover, capped by orientation — 60 seconds for portrait (Reels/TikTok/Shorts), 5 minutes for landscape (YouTube) — and longer only when the user asks. The agent decides orientation with the script, writes the voiceover script first, then offers and gathers assets (recorded voiceover, supporting images, style reference video, background music), synchronises everything, renders the MP4, and verifies the duration from the exported file. Trigger this skill whenever the user wants a motion graphic, an animated explainer, kinetic typography, or a short explainer video about any topic — including phrases like "make a motion graphic about ...", "short explainer video" — or hands over audio, images, or a reference video to be turned into a video, even if the skill is never named. All communication with the user is in Indonesian; every document in this skill is in English.
 ---
 
 # BITS Motion Graphics — HyperFrames
@@ -15,23 +15,14 @@ Two homes, one test. A rule any engine can violate, whose number is the same on 
 
 ## Job types
 
-The six BITS job types are defined once in `bits-video-produksi: references/aturan-bersama.md` §13. This pipeline serves two of them; the other four need a music-driven, no-VO pipeline this skill does not carry, so they route to the skill that has one.
+The two BITS job types are defined once in `bits-video-produksi: references/aturan-bersama.md` §13: **kinetic typography (default)** and **explainer**. This pipeline serves both with the same narrated workflow (VO + word timing + captions); there are no other job types.
 
 | Type | This skill |
 |---|---|
-| Explainer | **yes** — the default pipeline: VO + word timing + captions |
-| Kinetic typography | **yes** — same narrated pipeline (VO + word timing), the text is the subject; music-only lyrics are a no-VO job, so `bits-bang-motion` |
-| Opener / product promo | no — `bits-bang-motion` |
-| Bumper / ident / logo sting | no — `bits-bang-motion` |
-| Intro / outro | no — `bits-bang-motion` |
-| Title / lower third | no — `bits-bang-motion` |
+| Kinetic typography — default | **yes** — the default pipeline: VO + word timing + captions, the text is the subject |
+| Explainer | **yes** — facts, entities, changing viewpoint; the same narrated pipeline |
 
-Explainer styles are shared vocabulary too: the six explainer styles and ten
-visual directions are defined once in `bits-video-produksi: references/aturan-bersama.md`
-§14. This skill has no HTML starter (that lives in `bits-bang-motion`); the
-style is the design direction you take into the choices in `references/GUIDE.md`.
-Pick one style for the topic and one visual direction, never repeat the same
-direction two videos running.
+A visual direction is not a fixed style. Read `bits-video-produksi: references/aturan-bersama.md` §14: it is composed per film from axes and may be any combination that fits the topic; the full inspiration catalogue is `bits-video-produksi: references/gaya-explainers.md`. There are no starter templates here — design from the architecture and the topic, never copy a scaffold's look.
 
 ## Never split this workflow across agents
 
@@ -185,6 +176,7 @@ tiga-mitos-otak/
 │   ├── make_sync_probe.py  samples the composition
 │   ├── sync_gate.py        compares against the word times
 │   ├── type_gate.py        fails until a register is chosen and resolvable
+│   ├── three_gate.py       fails until Three.js is actually rendered
 │   ├── boxes.py            sweeps every text box for collisions
 │   ├── safe_band.py        asserts the portrait content box
 │   ├── cek.py              black/freeze frames + loudness, read from the exported MP4
@@ -264,6 +256,13 @@ Engine files a HyperFrames project needs — `hyperframes.json`, `.hyperframes/`
 | Script | Does |
 |---|---|
 | `scripts/make_music.py` | synthesises the background bed — duration, 48 kHz stereo WAV, peak −6 dBFS. **Required: `--brief`**, free text describing the topic's musical mood; the brief decides scale, chord progression, timbre family, bass motion, arpeggio density, texture and tempo, and seeds the randomness. Optional `--tempo`, `--seed`. See `references/RENDER.md` §8 |
+| `scripts/tts-gemini.py` | `script.txt` → `audio/voiceover.wav` through Gemini TTS (`GEMINI_API_KEY`; voice + style are annotations, the script is sent verbatim) |
+| `scripts/asr-words.py` | `audio/voiceover.wav` → `audio/words.json` per-word timings (faster-whisper, aligned to `script.txt` spelling) |
+| `scripts/image-gen.py` | generate a supporting image through the model fallback chain; always PNG, records model + attempts in `work/image-meta.json` |
+| `scripts/chip-centring.py` | measure two-axis text centring inside a chip/badge/card from finished frame pixels |
+| `scripts/vo-pauses.html` | browser tool for per-pause voiceover alignment without ffmpeg/Python dependencies |
+| `scripts/kepala-ekspresi.py` | generate a character head → happy/worried/shocked + blink variants (optional asset helper) |
+| `scripts/make-cues.mjs` | `audio/words.json` → `audio/cues.js` (`window.CUES`) for browser-timeline builds |
 
 ## Workflow
 
@@ -474,7 +473,7 @@ Pilihannya:
    sendiri: latar [warna], aksen [warna], tipografi [jenis], gerak [sifat].
    Kalau Anda punya contoh tampilan yang lebih Anda suka, kirim saja.
    ```
-5. **Pick a type preset from the topic, then set it — the build fails until you do.** `js/type-presets.mjs` holds eight registers (`playful-rounded`, `playful-bold`, `poster-display`, `editorial`, `archival`, `kinetic-impact`, `technical`, `handwritten`), each a display + meta + accent family with the reason it suits a topic, the three weights and a `capRatio` per family (`size = target_cap_px / capRatio`, thresholds in `references/GUIDE.md` §2). Read the reference's type register, choose the preset that fits the topic, and set `window.BITS_TYPE_PRESET` in the `<head>` of `index.html`, above the script that reads it. Every family name in the table is the name the font declares (`Baloo 2`, not `Baloo2`); a file or module name loads the font and then renders the fallback in silence. `python3 qc/type_gate.py` fails on an empty key, on one family carrying all three roles, on a family that is not declared by an `@font-face` with its file in `assets/fonts/`, on a preset with no `capRatio`, a ratio keyed to a family outside its three, or a ratio outside 0–1, and on the two preset tables drifting apart; a repeat in the same folder is only a note, because a rerun is the normal case. Why this skill has a preset gate and `bits-motion`/`bits-bang-motion` do not: `bits-video-produksi: references/aturan-bersama.md` §8. Do not keep a default: the default is what made every film look the same. If no preset fits, add one plus its family files, its `@font-face` rule and its entry in `js/apply-type-preset.js` — the table is a starting point, not a cage; the gate rejects only an empty or unknown key, never a different choice. Read the reference's type register first, then match a family to the topic's character. State the choice and reasoning in one sentence. Download that family from Google Fonts into `assets/fonts/`, declare it with `@font-face`, and verify it before writing scene code — recipe in `references/RENDER.md` §1. Never read a font from the machine. Never start building with a font that merely exists and then bend the design toward it; that order produces generic work.
+5. **Pick a type preset from the topic, then set it — the build fails until you do.** `js/type-presets.mjs` holds eight registers (`playful-rounded`, `playful-bold`, `poster-display`, `editorial`, `archival`, `kinetic-impact`, `technical`, `handwritten`), each a display + meta + accent family with the reason it suits a topic, the three weights and a `capRatio` per family (`size = target_cap_px / capRatio`, thresholds in `references/GUIDE.md` §2). Read the reference's type register, choose the preset that fits the topic, and set `window.BITS_TYPE_PRESET` in the `<head>` of `index.html`, above the script that reads it. Every family name in the table is the name the font declares, the same eight registers and families as the other three BITS skills (`Space Grotesk`, not `SpaceGrotesk`); a file or module name loads the font and then renders the fallback in silence. `python3 qc/type_gate.py` fails on an empty key, on one family carrying all three roles, on a family that is not declared by an `@font-face` with its file in `assets/fonts/`, on a preset with no `capRatio`, a ratio keyed to a family outside its three, or a ratio outside 0–1, and on the two preset tables drifting apart; a repeat in the same folder is only a note, because a rerun is the normal case. Why this skill has a preset gate and `bits-motion`/`bits-bang-motion` do not: `bits-video-produksi: references/aturan-bersama.md` §8. Do not keep a default: the default is what made every film look the same. If no preset fits, add one plus its family files, its `@font-face` rule and its entry in `js/apply-type-preset.js` — the table is a starting point, not a cage; the gate rejects only an empty or unknown key, never a different choice. Read the reference's type register first, then match a family to the topic's character. State the choice and reasoning in one sentence. Download that family from Google Fonts into `assets/fonts/`, declare it with `@font-face`, and verify it before writing scene code — recipe in `references/RENDER.md` §1. Never read a font from the machine. Never start building with a font that merely exists and then bend the design toward it; that order produces generic work.
 
    ```
    Tipografi: [nama keluarga huruf] untuk [peran], karena [alasan singkat
@@ -521,6 +520,8 @@ Read both reference documents before building anything:
 - `references/RENDER.md` — environment check, fonts, the render contract (HTML + GSAP seek), ffmpeg commands, verification.
 - `references/CRAFT.md` — the GSAP move vocabulary, curves per role, and the review flags.
 
+**Three.js is required on every film.** Load `three` (module/CDN/vendored) and render a real scene — `new THREE.WebGLRenderer`, `THREE.Scene`, `THREE.PerspectiveCamera` — inside `index.html` or `js/`; `python3 qc/three_gate.py` fails when the reference is missing or THREE is only imported/commented. Keep a dedicated layer/canvas; text measured by the sync/geometry gates remains DOM text with `data-qc`, not WebGL paint.
+
 **The gate is built in.** `hyperframes check` runs lint, runtime, layout, motion, contrast, craft and audio in one pass and returns machine-readable geometry per finding. Run it before every render — it is the only check that catches a word outside the platform band.
 
 Two checks protect the file itself and still have to be run by hand:
@@ -546,6 +547,7 @@ cp -r <skill>/scaffold/. ./<slug>/
 cd <slug>
 mkdir -p assets audio output work
 python3 qc/type_gate.py                    # fails until a preset is set
+python3 qc/three_gate.py                   # fails until a real Three.js scene is rendered
 # fill qc/sync-cases.json: one {text, t_vo} entry per keyword the film draws.
 # It ships empty and the sync gate REFUSES an empty probe — a gate that checks
 # nothing is not a gate.
