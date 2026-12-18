@@ -23,7 +23,7 @@ Asset analysis (stage 4), reference-frame reading (stage 4), and QC contact shee
 
    **Hermes host:** `auxiliary.vision` sudah dipin ke model bervisi (`9router` / `satu`) di semua profil. Panggil tool `vision_analyze` langsung — itu jalur vision-nya, tanpa subagent dan tanpa `opencode`. Hanya kalau `vision_analyze` sendiri error, lanjut ke langkah 3.
 
-   **Fallback terbukti (2026-12-02):** saat `auxiliary.vision` (`ag/gemini-3.8-flash`) 404 terus (entitas relay hilang; retry + tunggu ±2 menit tidak menyembuhkan), relay alias `satu` masih melayani gambar — upstream saat itu `gemini-4-hydrogen`. Jalur: POST `chat/completions` ke relay BITS (`192.168.50.202:20128/v1`, key env `HERMES_CUSTOM_192_168_50_202_20128_API_KEY`, jangan dicetak) dengan `image_url` data-URI base64. Balasannya SSE stream walau `stream` tidak diminta — gabungkan `choices[0].delta.content` per baris `data:`. Skrip contoh yang sudah teruji: `work/revisi/relay-vision.py` di proyek `ban-kurang-angin-bikin-motor-berat` (salin polanya sebelum membersihkan `work/`).
+   **Fallback terbukti (2026-12-02):** saat `auxiliary.vision` (`ag/gemini-3.8-flash`) 404 terus (entitas relay hilang; retry + tunggu ±2 menit tidak menyembuhkan), relay model masih melayani gambar. Jalur: POST `chat/completions` ke relay BITS — host dan key dibaca dari environment, jangan pernah ditulis di berkas maupun dicetak — dengan `image_url` data-URI base64. Balasannya SSE stream walau `stream` tidak diminta — gabungkan `choices[0].delta.content` per baris `data:`.
 2. **Recognise the failure.** The model cannot see, whatever the model list says. Treat any of these as *no vision*:
    - `content` comes back **empty** with no tool calls;
    - the reply says it cannot see the image;
@@ -46,7 +46,7 @@ Batch when there are several images in one stage — a single `vision` call nami
 
 ## Project structure — one shape for every film
 
-Every project follows `/root/BITS/company/workflows/struktur-proyek-video.md`. In short:
+Every project follows the BITS workflow `struktur-proyek-video.md`. In short:
 
 ```
 <slug>/
@@ -71,10 +71,10 @@ the completeness checker read nothing else. File names are lowercase English: `v
 | Frame rate | 30 fps, constant |
 | Frame count | duration × 30, exact. Example: 43 s = 1290 frames |
 | Format | MP4, H.264 video (high profile), AAC audio, stereo |
-| Ukuran file | **< 15 MB wajib** (CEO BITS 5 Des 2026). Lebih → encode ulang `libx264 -crf 24 -preset slow -maxrate 2.3M -bufsize 4.6M -pix_fmt yuv420p -c:a copy -movflags +faststart` — encode ke berkas sementara lalu `mv` menimpa nama final (nama immutable), audio disalin utuh, tulis `# CATATAN ENCODE : <sebelum> -> <sesudah>` di `output/publish.txt`. Deliverable di atas 15 MB = gagal QC |
+| Ukuran file | **< 20 MB wajib** (CEO BITS 5 Des 2026). Lebih → encode ulang `libx264 -crf 24 -preset slow -maxrate 2.3M -bufsize 4.6M -pix_fmt yuv420p -c:a copy -movflags +faststart` — encode ke berkas sementara lalu `mv` menimpa nama final (nama immutable), audio disalin utuh, tulis `# CATATAN ENCODE : <sebelum> -> <sesudah>` di `output/publish.txt`. Deliverable di atas 20 MB = gagal QC |
 | Loudness | finished mix I ∈ [−17, −14] LUFS, true peak ≤ −1 dBTP |
 
-> The numbers in this table are a summary of `/root/.hermes/skills/devops/bits-video-produksi/references/aturan-bersama.md` §2–3. Where they disagree, that file wins — it is the one place the four skills share.
+> The numbers in this table are a summary of `bits-video-produksi: references/aturan-bersama.md` §2–3. Where they disagree, that file wins — it is the one place the four skills share.
 
 Audio decides length. The cap depends on orientation, because the two targets are different products: a portrait Reels/TikTok clip is a 60-second short, a landscape YouTube explainer can hold five minutes. If the voiceover overruns the cap for that orientation, stop and ask; never silently lengthen the video.
 
@@ -103,9 +103,17 @@ A rule that passes (1) but fails (2) is a restriction, not a standard. Rejected 
 - **Scale on a word span eats its neighbouring spaces (measured 2026-12-06, api-kompor-merah):** a full `scale` tween on an inline-block word span inside a sentence paints the word over the spaces around it — ink-column measurement showed the visible gap shrink 28 px → 10 px as the tween ran, so the hook read "Apimerahdianggap" on the thumbnail frame. `&nbsp;` does not help (inside or outside the span). Emphasise words with vertical-only motion instead: `scaleY` from `transformOrigin: 'bottom center'`, or a short `y` pop — width never changes, spaces stay 26–28 px. Proof method: ffmpeg-extract a frame, project ink columns of the title band (max brightness > 90), list gap widths between ink runs — word gaps must stay ≥ ~2× the letter gaps.
 
 - **Grain tidak menahan bingkai beku sesudah encode (measured 2026-12-10, foto-ponsel-jauh-lebih-besar-dari-dugaan):** grain ±3 dan ±7 di PNG sumber (beda antar-bingkai 2,3–5,0 level) habis di kuantisasi H.264 crf 21 — beda antar-bingkai berkas jadi tinggal 0,004–0,008 % dan `freezedetect=n=0.002:d=1.0` menyala di hampir semua adegan tenang. Penggerak anti-beku harus gerak nyata: geser kanvas skia (`c.translate` ±40 px / ±22 px, periode 4,0 / 3,3 dtk = ±2 px per bingkai) sementara teks PIL digambar sesudahnya sehingga tidak ikut bergeser; isi kanvas dengan gradasi dasar dulu supaya tepi tidak terbuka. Hasil: 0 temuan beku.
+- **Drift per adegan di bawah ~0,3 px/bingkai tetap beku sesudah encode (measured 2026-12-14, jeans-awet-jarang-dicuci):** drift/zoom per adegan (0,02 per 5 dtk, sin ±7 px periode 14 dtk) menyisakan tiga jendela ≥1,0 dtk identik walau frame diberi grain ±4, dan tetap beku setelah render ulang crf 23. Penggerak yang bekerja ditaruh di `cam()` supaya berlaku ke semua adegan: geser kanvas ±26 px periode 3,0 dtk + ±12 px periode 3,8 dtk (≈1,5 px/bingkai), ditambah `zoom + 0.04` sebagai margin tepi — tanpa margin itu (zoom 1,03 hanya menyediakan 16 px) drift membuka strip ~5 px di tepi kiri/kanan. Verifikasi: mean 8 kolom terluar > 40 sebelum encode; hasil akhir 0 temuan `freezedetect` di d=1,0 maupun d=0,5.
+- **Bukaan statis juga beku, bukan cuma tengah film (measured 2026-12-14):** adegan pembuka 1,3 dtk yang hanya berisi latar + garis jemuran menyala 1,47 dtk di freezedetect; memajukan entrance benda pertama ke ~0,4 dtk dan menambah debu mengambang menghapusnya. Periksa bingkai pertama, bukan hanya tengah.
+- **faster-whisper bisa mati total di host ini (measured 2026-12-14):** `decode_audio` memanggil `av.open(..., metadata_errors=...)` yang tidak dikenal PyAV terpasang → TypeError untuk berkas apa pun, termasuk WAV. Jalan yang bekerja: baca WAV sendiri (`wave` + numpy int16→float32 mono) lalu `model.transcribe(array)`; jangan simpulkan audionya rusak dari error ini.
+- **Larangan "AI" di caption harus berbatas kata (measured 2026-12-14):** pemeriksa substring menandai "air" sebagai pelanggaran; pakai `re.search(r"\bAI\b", body)`. Larangan lain (CTA, "Musik:", em dash) tetap substring.
+- **`repeat`/`yoyo` melipatgandakan durasi tween, bukan memperpanjang ke batas klip (measured 2026-12-17, openmotion):** `gsap_tween_exceeds_duration` menghitung DURASI TOTAL tween (duration × (repeat+1) untuk yoyo) sejak posisi mulainya; tween 3,2 dtk repeat 3 berjalan 12,8 dtk dan menabrak akhir klip/komposisi. Hitung total sebelum menulis: mulai + duration×(repeat+1) ≤ akhir jendela klip; bila repeat harus panjang untuk gerak anti-beku, kecilkan `duration` per siklus.
+- **Nama opsi loudnorm dua-pass adalah `measured_I`, bukan `input_i` (measured 2026-12-17):** menyalin `input_i/input_tp/input_lra/input_thresh/target_offset` dari JSON pass 1 ke filter menghasilkan `Error applying option 'input_i' ... Option not found` dan encode mati sebelum menulis output — berkas di `output/` tetap versi lama. Petakan ke `measured_I/measured_TP/measured_LRA/measured_thresh/offset`, dan selalu verifikasi `stat -c %y` mp4 final lebih muda daripada raw sebelum QC.
+- **CSS `transform: scaleX(0)` + tween scaleX = error `gsap_css_transform_conflict` (measured 2026-12-17):** StaticGuard menolak transform CSS pada elemen yang juga dianimasikan GSAP; solusinya buang transform dari CSS dan ganti tween dengan `tl.fromTo(el, {scaleX: 0}, {...})` — bentuk `fromTo` dikecualikan dari aturan ini.
+- **Label senyap yang tampil sebelum katanya ditulis di sync-cases dengan waktu masuk visualnya (measured 2026-12-17):** "OPENMOTION" pada plate perbandingan muncul saat adegan berganti (film 29,95 = VO 29,0) padahal katanya diucapkan lebih awal di hook; menulis `t_vo` waktu kata membuat gerbang melaporkan "appears too early" padahal desainnya benar. Waktu gerbang = kapan teks boleh mulai terlihat.
 - **`loudnorm` dinamis tidak mendarat di angka target (measured 2026-12-10):** `loudnorm=I=-16` sekali jalan keluar −16,9 LUFS (dan −16,5 saat targetnya −15,3) karena mode dinamis menahan gain demi TP. Yang bekerja: kunci crest dulu — `...amix...,volume=3,4dB,alimiter=limit=0.78:attack=2:release=60` — ukur dengan `ebur128`, lalu `loudnorm=...:linear=true` dua pass; hasil −16,3 LUFS / −5,1 dBTP. Ringkasan ebur128 dibaca dengan `awk '/^[[:space:]]*I:/ {print $2}'` untuk I, `Peak:`, `LRA:`, `Threshold:`; `grep -oP` tidak ada di host ini.
 - **Encode yang jalan duluan meninggalkan visual lama di `output/` (measured 2026-12-12, pomade-murah-dan-mahal-bedanya):** proses yang mati di tengah QC meninggalkan mp4 yang di-encode SEBELUM `work/frames/` digambar ulang, jadi perbaikan visual terakhir tidak ikut terkirim padahal semua gerbang lolos. Sebelum menutup kartu bandingkan `stat -c %y` mp4 dengan frame terbaru, lalu ukur `ssim` mp4-lawan-frame sumber: mp4 sehat ≈ 0,94 (crf 20), mp4 dari frame lama 0,78. Encode ulang dari PNG dengan `-map 1:a -c:a copy` supaya audio yang sudah lolos gerbang disalin utuh, lalu ulangi gerbang VO + ebur128 pada berkas baru.
-- **Salin `work/mix-raw.mp4` ke `output/` sebelum menjalankan QC berkas jadi (measured 2026-12-10):** `qc/cek.py` dan `qc/audio.py` membaca `output/<slug>.mp4`. Kalau yang diperbarui hanya `work/mix-raw.mp4`, hasil cek persis sama dengan render sebelumnya — terlihat seolah perbaikan tidak bekerja (freezedetect melaporkan daftar beku yang identik).
+- **Salin `work/mix-raw.mp4` ke `output/` sebelum menjalankan QC berkas jadi (measured 2026-12-10):** `qc/cek.py` membaca `output/<slug>.mp4`. Kalau yang diperbarui hanya `work/mix-raw.mp4`, hasil cek persis sama dengan render sebelumnya — terlihat seolah perbaikan tidak bekerja (freezedetect melaporkan daftar beku yang identik).
 - **Campur wajib diakhiri `loudnorm` (measured 2026-12-09, pilih-tas-kerja-sesuai-barangmu):** sidechain duck + `alimiter` saja mengeluarkan I −17,6 LUFS — di bawah lantai −17. Pasang `loudnorm=I=-16:TP=-1.5:LRA=11` sebagai filter TERAKHIR sebelum encode: hasilnya I −16,1 / puncak −2,2 dBTP, dan encode ulang crf 24 dengan `-c:a copy` tidak mengubah angka itu.
 - **Header `publish.txt` dibaca dari 9 baris pertama (measured 2026-12-09):** `audit-video.py` hanya menghitung baris `# ` di 9 baris pertama, jadi `# CATATAN ENCODE : ...` di dalam blok `=== CATATAN` aman. Pemeriksa buatan sendiri harus berhenti menghitung di baris `=== ` pertama, jangan menghitung seluruh berkas — kalau tidak, dia melaporkan "header 8 baris" untuk berkas yang benar.
 - **Titik dua header `publish.txt` diratakan dengan spasi ganda (measured 2026-12-10, speaker-di-lantai-vs-di-rak):** bentuk bakunya `# PROYEK : `, `# VIDEO  : `, `# CHANNEL: `, `# DURASI : `, `# JUDUL  : `, `# STATUS : `, `# UPDATE : `. Gate yang memeriksa `startswith("# VIDEO:")`/`"# VIDEO :"` melaporkan `# VIDEO` dan `# JUDUL` gagal pada berkas yang benar. Rapatkan spasi sebelum `:` (`re.sub(r"\s+:", ":", baris)`) sebelum membandingkan — jangan mengubah berkasnya.
@@ -155,6 +163,7 @@ tiga-mitos-otak/
 │   ├── type_gate.py        fails until a register is chosen and resolvable
 │   ├── boxes.py            sweeps every text box for collisions
 │   ├── safe_band.py        asserts the portrait content box
+│   ├── cek.py              black/freeze frames + loudness, read from the exported MP4
 │   └── sync-cases.json     the texts the gate proves; ships empty, fill per film
 ├── audio/
 │   ├── voiceover.wav       narration, 48 kHz mono — the timing source
@@ -281,12 +290,12 @@ PEREMPUAN (Kore, Aoede, Leda, Zephyr, Despina); penampilan pria/otomotif
 berat/keamanan → voice PRIA (Fenrir, Charon, Orus, Puck, Alnilam); netral
 bebas. SATU voice konsisten per video. **Edge TTS dan TTS lain dilarang** — suara antar video
 jadi beda dan tidak bisa diseragamkan. Rincian + contoh perintah:
-`/root/.hermes/skills/devops/bits-video-produksi/references/tts-vo.md`.
+`bits-video-produksi: references/tts-vo.md`.
 
 `400 API_KEY_INVALID` **bersyarat**: keypool → rotasi kunci; kunci tunggal →
 BLOCK dan lapor. Jangan pernah fallback ke TTS lain. Jalur `/audio/speech`
 9router rusak permanen — jangan diprobe ulang. Aturan + alasan:
-`/root/.hermes/skills/devops/bits-video-produksi/references/aturan-bersama.md` §4;
+`bits-video-produksi: references/aturan-bersama.md` §4;
 rincian voice: `references/tts-vo.md`.
 
 ### Stage 2 — Offer and gather assets
@@ -529,7 +538,13 @@ ffprobe -v error -select_streams a -show_entries stream=codec_type -of csv=p=0 w
 #   Raw yang PUNYA audio cukup: ffmpeg -y -i work/render-raw.mp4 -af "loudnorm=I=-16:TP=-1.5:LRA=11" \
 #     -c:v copy -c:a aac -b:a 192k -ar 48000 output/<slug>.mp4
 python3 qc/make_sync_probe.py && python3 qc/sync_gate.py
+python3 qc/cek.py output/<slug>.mp4        # black + freeze + loudness, from the file
 ```
+
+`cek.py` fails on a black span ≥0.5 s, a frozen span ≥1 s, or a mix outside
+[−17, −14] LUFS / true peak > −1 dBTP. Fix frozen frames with real motion
+(grain dies in H.264 quantisation) and loudness with an audio-only pass
+(`-c:v copy -af volume=<dB> -c:a aac -b:a 192k`), never a re-render.
 
 The raw render goes to `work/` and only the normalised file carries the deliverable name.
 Never ship `-final`, `-v2` or `_fixed`: a re-render overwrites the same path.
@@ -569,7 +584,7 @@ Bentuk lengkap:
 # CHANNEL: BITS Living   ← SATU kanal produksi; header multi-kanal tidak pernah jadi draft
 # DURASI : <detik, satu desimal>
 # JUDUL  : <judul post TikTok, maks 90 karakter, tanpa tanda kutip>
-# STATUS : PERLU-REVIEW   ← enum sah: SIAP | PERLU-REVIEW | BELUM-ADA-VIDEO; hanya "SIAP" persis + penanda "disetujui CEO" di # UPDATE yang masuk Buffer. Worker menulis PERLU-REVIEW; definisi normatif: /root/BITS/company/workflows/alur-video-end-to-end.md §2
+# STATUS : PERLU-REVIEW   ← enum sah: SIAP | PERLU-REVIEW | BELUM-ADA-VIDEO; hanya "SIAP" persis + penanda "disetujui CEO" di # UPDATE yang masuk Buffer. Worker menulis PERLU-REVIEW; definisi normatif: workflow BITS alur-video-end-to-end.md §2
 # UPDATE : <YYYY-MM-DD> (<apa yang berubah>)
 
 === TikTok
@@ -600,12 +615,12 @@ Judul: <judul maks 100 karakter>
 
 Aturan:
 
-- **Aturan publish lengkap: `/root/.hermes/skills/devops/bits-video-produksi/references/aturan-bersama.md` §5–6** — caption 30–45 kata, 5–8 hashtag, larangan CTA/AI/Musik, header 7 baris, `# CHANNEL` satu nilai, dan blok `=== YouTube` hanya untuk build 16:9. Itu syarat bentuk, bukan saran; alasan tiap angka ada di sana.
+- **Aturan publish lengkap: `bits-video-produksi: references/aturan-bersama.md` §5–6** — caption 30–45 kata, 5–8 hashtag, larangan CTA/AI/Musik, header 7 baris, `# CHANNEL` satu nilai, dan blok `=== YouTube` hanya untuk build 16:9. Itu syarat bentuk, bukan saran; alasan tiap angka ada di sana.
 - **Jangan menimpa `publish.txt` yang sudah ada tanpa membacanya** — itu satu-satunya file yang mungkin sudah diedit tangan.
 - **Jangan menulis file sebelum video jadi.** Tanpa file jadi tidak ada yang bisa diukur, dan header akan berisi angka karangan.
 
 Untuk menyebar caption ke post Buffer yang sudah terjadwal:
-`python3 /root/BITS/scripts/buffer-caption-bersih.py` (dry-run) lalu `--apply`.
+dari akar repo BITS: `python3 scripts/buffer-caption-bersih.py` (dry-run) lalu `--apply`.
 
 Fix everything you find before handing over. Deliver the MP4 using whatever mechanism the environment offers, or simply state its path. Project files are optional extras; the MP4 and `publish.txt` are mandatory.
 

@@ -232,21 +232,21 @@ If the computed total exceeds the cap — **60 s portrait, 300 s landscape** —
 
    **Keys rotate automatically — never hardcode one key.** Quota is per key *per
    model* (free tier ≈10 TTS requests/day). The shared helper returns every key in
-   priority order — `$GEMINI_API_KEY`, then each `/root/.hermes/keys/*.key`, then
-   `GEMINI_API_KEY` in `/root/.hermes/.env` — and the same set serves bits-affiliate,
+   priority order — `$GEMINI_API_KEY`, then each `~/.hermes/keys/*.key`, then
+   `GEMINI_API_KEY` in `~/.hermes/.env` — and the same set serves bits-affiliate,
    bits-motion, bits-hyperframes and bits-bang-motion:
 
    ```bash
-   python3 /root/.hermes/keys/gemini_key.py     # how many keys are ready
+   python3 ~/.hermes/keys/gemini_key.py     # how many keys are ready
    ```
 
    ```python
-   import sys; sys.path.insert(0, "/root/.hermes/keys")
+   import os, sys; sys.path.insert(0, os.path.expanduser("~/.hermes/keys"))
    from gemini_key import keys
    ```
 
    On `429` / `RESOURCE_EXHAUSTED` / `API_KEY_INVALID`, mark that key spent and try
-   the next one before giving up. Add capacity by dropping `/root/.hermes/keys/<name>.key`
+   the next one before giving up. Add capacity by dropping `~/.hermes/keys/<name>.key`
    (chmod 600). Never print a key value into logs — `key#N` is enough.
 2. **No key / failure:** never fabricate a voice. Ask the user to record it.
 
@@ -612,7 +612,7 @@ the text floating high or low and reads as misplacement, however good the copy i
   outline itself is counted as ink and every chip looks off-centre. Vision is not
   a substitute — it calls a 12 px misalignment "centred".
 - A finding here is a defect, not taste: fix the geometry and re-render.
-- Ready-made checker for PIL/skia frames: `/root/Skills/bits-bang-motion/scripts/chip-centring.py <frame.png> x0 y0 x1 y1` — also exports `ink_box()` for drawing; exit 1 when gaps differ beyond tolerance.
+- Ready-made checker for PIL/skia frames: `bits-bang-motion: scripts/chip-centring.py <frame.png> x0 y0 x1 y1` — also exports `ink_box()` for drawing; exit 1 when gaps differ beyond tolerance.
 
 ### Repetition gate
 
@@ -717,7 +717,7 @@ HyperFrames also ships `npx hyperframes audio` (onsets, hits, loudness, silence 
 and `npx hyperframes beats` (writes `beats/<audio>.json`). Use them to check the mix; do not
 require scenes to start on beats.
 
-- **Narration lives in `audio/`, and the tag must say so.** `/root/BITS/company/workflows/struktur-proyek-video.md`
+- **Narration lives in `audio/`, and the tag must say so.** The BITS workflow `struktur-proyek-video.md`
   puts the voiceover and music in `audio/` (fonts and images in `assets/`). Declare `<audio src="audio/voiceover.wav">`
   and `audio/music.wav` exactly as they sit on disk: a mismatch is a lint **error** (`audio_src_not_found`, plus
   `http_error` and `clip_media_fit` in `runtime`) and the render comes out silent.
