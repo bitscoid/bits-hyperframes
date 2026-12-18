@@ -35,26 +35,71 @@ Longer only when you ask. Orientation is chosen in stage 1, before the script is
 
 ---
 
+## 📦 Install and update
+
+`bits-hyperframes` follows the open **Agent Skills** layout: a folder with `SKILL.md`, `references/`, `scaffold/`, `scripts/`. Install one copy per machine into the skills directory your agent reads. All commands below are standard Git clones, so updates come from GitHub with one pull.
+
+### opencode CLI
+
+```bash
+git clone https://github.com/bitscoid/bits-hyperframes.git ~/.config/opencode/skills/bits-hyperframes
+```
+
+### Claude Code
+
+Plugin marketplace:
+
+```
+/plugin marketplace add bitscoid/bits-hyperframes
+/plugin install bits-hyperframes@bits-hyperframes
+```
+
+Manual install (same layout):
+
+```bash
+git clone https://github.com/bitscoid/bits-hyperframes.git ~/.claude/skills/bits-hyperframes
+```
+
+### Codex CLI
+
+```bash
+git clone https://github.com/bitscoid/bits-hyperframes.git ~/.codex/skills/bits-hyperframes
+```
+
+If your Codex setup uses a custom skills folder, clone there instead; you can also reference `SKILL.md` from `AGENTS.md`.
+
+### Gemini CLI, Cursor and other agents
+
+Clone (or copy) this folder into the skills directory your agent reads, or into the project, and reference `SKILL.md` from `GEMINI.md`, `.cursor/rules` or your system prompt.
+
+### Update from GitHub
+
+```bash
+# Git-based installs (opencode, Claude Code manual, Codex, other agents)
+git -C ~/.config/opencode/skills/bits-hyperframes pull --ff-only
+```
+
+Claude Code plugin: run `/plugin marketplace update bits-hyperframes` (then `/plugin install bits-hyperframes@bits-hyperframes` if prompted). Re-run the toolchain check after updating.
+
+### Shared rules dependency
+
+This skill points to the shared BITS rules in the `bits-video-produksi` skill (`references/aturan-bersama.md` §1–14, `references/pembagian-aturan.md`, `references/gaya-explainers.md`). Install that skill alongside this one so those references resolve.
+
 ## 🚀 Quick start
 
 ```bash
-# 1. clone into your agent's skills directory (example: opencode; Claude Code uses ~/.claude/skills/)
-git clone https://github.com/bitscoid/bits-hyperframes.git \
-  ~/.config/opencode/skills/bits-hyperframes
-
-# 2. check the toolchain (node >= 22, ffmpeg, HyperFrames browser)
+# check Node/ffmpeg and the HyperFrames browser (once per machine)
 node -v
 ffmpeg -version | head -1
 npx hyperframes --version
 npx hyperframes browser ensure
 
-# 3. ask for a video
+# ask for a video
 "buatkan motion graphic tentang kenapa kopi bikin ngantuk"
 ```
 
 That's the whole interface. No config file, no CLI flags, no build step. The full environment probe — ASR, fonts, network, API key — is `references/RENDER.md` §1.
 
-**Shared rules dependency.** This skill points to the shared BITS rules in the `bits-video-produksi` skill (`references/aturan-bersama.md` §1–14, `references/pembagian-aturan.md`, `references/gaya-explainers.md`). Install that skill alongside this one so those references resolve.
 
 ---
 

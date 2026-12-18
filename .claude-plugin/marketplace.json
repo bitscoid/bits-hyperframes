@@ -1,0 +1,36 @@
+{
+  "name": "bits-hyperframes",
+  "description": "BITS HyperFrames \u2014 an agent skill for hyperFrames (HTML + CSS + GSAP) motion graphics for kinetic typography (default) and explainer videos, with a required Three.js scene and sync/geometry/type/three gates.",
+  "owner": {
+    "name": "BITS"
+  },
+  "plugins": [
+    {
+      "name": "bits-hyperframes",
+      "source": "./",
+      "displayName": "BITS HyperFrames",
+      "description": "HyperFrames (HTML + CSS + GSAP) motion graphics for kinetic typography (default) and explainer videos, with a required Three.js scene and sync/geometry/type/three gates.",
+      "version": "1.0.0",
+      "author": {
+        "name": "BITS",
+        "url": "https://github.com/bitscoid"
+      },
+      "homepage": "https://github.com/bitscoid/bits-hyperframes",
+      "license": "MIT",
+      "keywords": [
+        "motion-graphics",
+        "kinetic-typography",
+        "explainer",
+        "hyperframes",
+        "html",
+        "gsap",
+        "threejs",
+        "video"
+      ]
+    }
+  ],
+  "author": {
+    "name": "BITS",
+    "url": "https://github.com/bitscoid"
+  }
+}
